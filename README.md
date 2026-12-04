@@ -114,4 +114,14 @@ Praxissuche einsetzt, freuen wir uns über eine kurze Nachricht.
 
 ## Lizenz
 
-BSD 2-Clause, siehe [LICENSE](LICENSE).
+Copyright © 2021–2026 triton_dm
+
+Lizenziert unter der **European Union Public Licence (EUPL) v1.2**, siehe [LICENSE](LICENSE).
+Die EUPL ist die Open-Source-Lizenz der Europäischen Union für Software der öffentlichen Verwaltung. Sie gibt es in
+allen Amtssprachen der EU, die deutsche Fassung finden Sie bei der
+[Europäischen Kommission](https://interoperable-europe.ec.europa.eu/collection/eupl/eupl-text-eupl-12).
+Wer die Praxissuche verändert und weitergibt oder als Online-Dienst für andere betreibt, muss den geänderten
+Quellcode ebenfalls unter der EUPL zur Verfügung stellen.
+
+Mitgelieferte Bibliotheken (Bootstrap, Leaflet …) stehen unter ihren eigenen Lizenzen, siehe
+[THIRD-PARTY.md](THIRD-PARTY.md).
