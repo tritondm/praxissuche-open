@@ -114,7 +114,7 @@ Praxissuche einsetzt, freuen wir uns über eine kurze Nachricht.
 
 ## Lizenz
 
-Copyright © 2021–2026 triton_dm
+Copyright © 2021–2026 Andreas Kraxner
 
 Lizenziert unter der **European Union Public Licence (EUPL) v1.2**, siehe [LICENSE](LICENSE).
 Die EUPL ist die Open-Source-Lizenz der Europäischen Union für Software der öffentlichen Verwaltung. Sie gibt es in
