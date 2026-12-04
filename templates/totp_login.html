@@ -1,0 +1,31 @@
+{% extends 'layout.html' %}
+{% block title %}Verwaltung – Bestätigungscode{% endblock %}
+
+{% block content %}
+<div class="login-wrap">
+    <div class="ps-card login-card">
+        <div class="ps-card-body p-4 p-sm-5">
+            <div class="text-center mb-4">
+                <i class="bi bi-shield-lock fs-1 text-primary"></i>
+                <h1 class="h4 fw-bold mt-2 mb-1">Bestätigungscode</h1>
+                <p class="text-muted mb-0">Geben Sie den 6-stelligen Code aus Ihrer Authenticator-App ein.</p>
+            </div>
+            <form action="{{ url_for('admin_2fa') }}" method="post" data-loading>
+                {{ form.csrf_token }}
+                <div class="mb-4">
+                    <label class="form-label" for="code">Code</label>
+                    {{ form.code(class_='form-control form-control-lg text-center', inputmode='numeric', pattern='[0-9 ]*',
+                                 autocomplete='one-time-code', autofocus=true, required=true, maxlength=7, placeholder='123456') }}
+                </div>
+                <button class="btn btn-primary btn-lg w-100" type="submit" data-loading-text="Prüfen …">
+                    <i class="bi bi-check-lg me-1"></i>Bestätigen
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+<div class="text-center pb-3">
+    <a class="small text-muted" href="{{ url_for('admin') }}">Abbrechen und neu anmelden</a>
+    {% if site.contact_email %}<div class="small text-muted mt-1">Handy verloren? Ein:e andere:r Admin kann die Zwei-Faktor-Anmeldung zurücksetzen.</div>{% endif %}
+</div>
+{% endblock %}

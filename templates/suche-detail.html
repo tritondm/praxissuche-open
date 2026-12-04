@@ -1,0 +1,171 @@
+{% extends 'layout.html' %}
+{% block title %}{{ bet.name }}{% endblock %}
+{% block head %}
+{% if bet.lat and bet.lng %}<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <a href="{{ url_for('suche') }}" class="small text-decoration-none" id="back-link"><i class="bi bi-arrow-left me-1"></i>Zurück zur Suche</a>
+        <div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mt-2">
+            <div>
+                <h1>{{ bet.name }}</h1>
+                <p class="lead"><i class="bi bi-geo-alt me-1"></i>{{ [bet.plz, bet.ort]|select|join(' ') }}{% if bet.land %}, {{ bet.land }}{% endif %}{% if bet.region %} · {{ bet.region }}{% endif %}</p>
+                {% if arten %}
+                <div class="d-flex flex-wrap gap-1 mt-2">{% for a in arten %}<span class="badge art-badge">{{ a }}</span>{% endfor %}</div>
+                {% endif %}
+            </div>
+            <div class="d-flex gap-2">
+                {% if is_admin %}<a href="{{ url_for('changebetrieb', id=bet.id) }}" class="btn btn-outline-secondary"><i class="bi bi-pencil me-1"></i>Bearbeiten</a>{% endif %}
+                <a href="{{ url_for('addbericht', id=bet.id) }}" class="btn btn-primary"><i class="bi bi-pencil-square me-1"></i>Bericht schreiben</a>
+            </div>
+        </div>
+        {% if bet.request %}<div class="alert alert-warning mt-3 mb-0">Dieser Betrieb ist eine offene Anfrage und für Schüler:innen noch nicht sichtbar.</div>{% endif %}
+    </div>
+
+    <div class="row g-4">
+        {# ---------- Kontakt & Karte ---------- #}
+        <div class="col-lg-4 order-lg-2">
+            <div class="ps-card ps-card-body mb-4">
+                <div class="section-title">Kontakt</div>
+                {% if bet.inhaber_v or bet.inhaber_n %}<p class="mb-2"><i class="bi bi-person me-2 text-muted"></i>{{ bet.inhaber_v }} {{ bet.inhaber_n }}</p>{% endif %}
+                {% if bet.adresse %}<p class="mb-2"><i class="bi bi-house me-2 text-muted"></i>{{ bet.adresse }}, {{ [bet.plz, bet.ort]|select|join(' ') }}</p>{% endif %}
+                {% if bet.tel %}<p class="mb-2"><i class="bi bi-telephone me-2 text-muted"></i><a href="tel:{{ bet.tel|replace(' ', '') }}">{{ bet.tel }}</a></p>{% endif %}
+                {% if bet.email %}<p class="mb-2 text-break"><i class="bi bi-envelope me-2 text-muted"></i><a href="mailto:{{ bet.email }}">{{ bet.email }}</a></p>{% endif %}
+                {% set web = bet.url|safe_url %}
+                {% if web %}<p class="mb-2 text-break"><i class="bi bi-globe me-2 text-muted"></i><a href="{{ web }}" target="_blank" rel="noopener noreferrer">{{ web|replace('https://', '')|replace('http://', '') }}</a></p>{% endif %}
+                <div class="contact-actions d-flex flex-wrap gap-2 mt-3">
+                    {% if bet.tel %}<a class="btn btn-primary" href="tel:{{ bet.tel|replace(' ', '') }}"><i class="bi bi-telephone"></i>Anrufen</a>{% endif %}
+                    {% if bet.email %}<a class="btn btn-outline-primary" href="mailto:{{ bet.email }}"><i class="bi bi-envelope"></i>E-Mail</a>{% endif %}
+                    {% set route = [bet.adresse, bet.plz, bet.ort, bet.land]|select|join(', ') %}
+                    {% if route %}<a class="btn btn-outline-primary" href="https://www.openstreetmap.org/search?query={{ route|urlencode }}" target="_blank" rel="noopener"><i class="bi bi-signpost-split"></i>Route</a>{% endif %}
+                </div>
+            </div>
+            {% if bet.lat and bet.lng %}
+            {% set osm_url = 'https://www.openstreetmap.org/?mlat=%s&mlon=%s#map=14/%s/%s'|format(bet.lat, bet.lng, bet.lat, bet.lng) %}
+            <div class="ps-card p-2 mb-4">
+                <div id="detail-map" class="detail-map" data-lat="{{ bet.lat }}" data-lng="{{ bet.lng }}" data-big="{{ osm_url }}" aria-label="Karte"></div>
+                <div class="d-flex justify-content-between align-items-center px-1 pt-2 small">
+                    <span class="text-muted">Position ungefähr</span>
+                    <a href="{{ osm_url }}" target="_blank" rel="noopener"><i class="bi bi-arrows-fullscreen me-1"></i>Große Karte öffnen</a>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        {# ---------- Fotos & Berichte ---------- #}
+        <div class="col-lg-8 order-lg-1">
+            {% if images %}
+            <div class="ps-card ps-card-body mb-4">
+                <div class="section-title">Fotos</div>
+                <div class="gallery">
+                    {% for img in images %}
+                    <a href="{{ url_for('show_image', filename=img) }}" data-bs-toggle="modal" data-bs-target="#imgModal" data-img="{{ url_for('show_image', filename=img) }}">
+                        <img src="{{ url_for('show_image', filename=img) }}" alt="Foto {{ loop.index }} von {{ bet.name }}" loading="lazy">
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <h2 class="h5 mb-0">Erfahrungsberichte <span class="badge rounded-pill text-bg-light border ms-1">{{ berichte|length }}</span></h2>
+            </div>
+
+            {% for bericht in berichte %}
+            <article class="ps-card ps-card-body report mb-3">
+                <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
+                    <div>
+                        <strong>{{ bericht.vorname }} {{ bericht.nachname }}</strong>
+                        {% if bericht.email %}<a class="small ms-1 text-break" href="mailto:{{ bericht.email }}">{{ bericht.email }}</a>{% endif %}
+                    </div>
+                    <span class="small text-muted"><i class="bi bi-calendar3 me-1"></i>{{ bericht.ts|datum }}</span>
+                </div>
+                {% if bericht.bericht %}
+                <p class="report-text mb-2 clamped" id="rt-{{ bericht.id }}">{{ bericht.bericht }}</p>
+                <button class="btn btn-link btn-sm p-0 more-toggle d-none" type="button" data-target="rt-{{ bericht.id }}">Weiterlesen</button>
+                {% endif %}
+                {% if bericht.dokument %}
+                <div class="mt-2">
+                    <a href="{{ url_for('download_file', filename='berichte/' ~ bericht.dokument) }}" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-file-earmark-arrow-down me-1"></i>Bericht herunterladen ({{ bericht.dokument.rsplit('.', 1)[-1]|upper }})
+                    </a>
+                </div>
+                {% endif %}
+            </article>
+            {% else %}
+            <div class="ps-card empty-state">
+                <i class="bi bi-journal-plus"></i>
+                Zu diesem Betrieb gibt es noch keinen Bericht.<br>
+                <a href="{{ url_for('addbericht', id=bet.id) }}" class="btn btn-primary mt-3">Ersten Bericht schreiben</a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+{# Bild-Vollansicht #}
+<div class="modal fade" id="imgModal" tabindex="-1" aria-label="Foto" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-xl">
+        <div class="modal-content bg-dark border-0">
+            <div class="modal-header border-0 py-2">
+                <button type="button" class="btn-close btn-close-white ms-auto" data-bs-dismiss="modal" aria-label="Schließen"></button>
+            </div>
+            <div class="modal-body p-0 text-center">
+                <img id="imgModalImg" src="" alt="Foto" class="img-fluid" style="max-height: 80vh;">
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if bet.lat and bet.lng %}<script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}"></script>{% endif %}
+<script>
+(function () {
+    // "Zurück" behaelt Filter und Scrollposition der Suche
+    var back = document.getElementById('back-link');
+    if (back && document.referrer && document.referrer.indexOf(location.host + '/suche') !== -1) {
+        back.addEventListener('click', function (e) { e.preventDefault(); history.back(); });
+    }
+    // Weiterlesen nur anzeigen, wenn Text abgeschnitten ist
+    document.querySelectorAll('.more-toggle').forEach(function (btn) {
+        var p = document.getElementById(btn.dataset.target);
+        if (p.scrollHeight > p.clientHeight + 4) btn.classList.remove('d-none');
+        btn.addEventListener('click', function () {
+            var clamped = p.classList.toggle('clamped');
+            btn.textContent = clamped ? 'Weiterlesen' : 'Weniger anzeigen';
+        });
+    });
+    // Foto gross anzeigen
+    var modal = document.getElementById('imgModal');
+    modal.addEventListener('show.bs.modal', function (e) {
+        document.getElementById('imgModalImg').src = e.relatedTarget.dataset.img;
+    });
+    // Karte
+    var m = document.getElementById('detail-map');
+    if (m && window.L) {
+        var pos = [parseFloat(m.dataset.lat), parseFloat(m.dataset.lng)];
+        var map = L.map(m, { scrollWheelZoom: false }).setView(pos, 10);
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+        }).addTo(map);
+        L.marker(pos).addTo(map);
+        // Vergroessern-Knopf in der Karte -> OpenStreetMap im neuen Tab
+        var Big = L.Control.extend({
+            options: { position: 'topright' },
+            onAdd: function () {
+                var a = L.DomUtil.create('a', 'leaflet-bar map-big-btn');
+                a.href = m.dataset.big; a.target = '_blank'; a.rel = 'noopener';
+                a.title = 'Große Karte öffnen'; a.setAttribute('aria-label', 'Große Karte öffnen');
+                a.innerHTML = '<i class="bi bi-arrows-fullscreen"></i>';
+                L.DomEvent.disableClickPropagation(a);
+                return a;
+            }
+        });
+        map.addControl(new Big());
+    }
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends 'layout.html' %}
+{% from '_macros.html' import field %}
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 640px;">
+    <div class="page-header">
+        <a href="{{ url_for('listuser') }}" class="small text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Alle Benutzer</a>
+        <h1 class="mt-2">{{ title }}</h1>
+    </div>
+    <form action="{{ url_for('changeuser', id=id) if id else url_for('adduser') }}" method="post" data-loading novalidate>
+        {{ form.csrf_token }}
+        <div class="ps-card ps-card-body mb-3">
+            <div class="row g-3">
+                {{ field(form.firstname, required=true, col='col-sm-6') }}
+                {{ field(form.lastname, required=true, col='col-sm-6') }}
+                {{ field(form.email, required=true, type='email') }}
+                {% if id %}
+                <div class="col-12">
+                    <label class="form-label" for="username">Benutzername</label>
+                    <input class="form-control" id="username" value="{{ form.username.data }}" readonly disabled>
+                </div>
+                {% else %}
+                {{ field(form.username, required=true, autocomplete='off') }}
+                {% endif %}
+            </div>
+        </div>
+        <div class="ps-card ps-card-body mb-3">
+            <div class="section-title">{% if id %}Passwort ändern{% else %}Passwort{% endif %}</div>
+            <div class="row g-3">
+                {{ field(form.password, required=not id, col='col-sm-6', autocomplete='new-password',
+                         help=('Leer lassen, um das Passwort nicht zu ändern.' if id else 'Mindestens 8 Zeichen.')) }}
+                {{ field(form.confirm, required=not id, col='col-sm-6', autocomplete='new-password') }}
+            </div>
+        </div>
+        <div class="d-flex gap-2 justify-content-end">
+            <a href="{{ url_for('listuser') }}" class="btn btn-light">Abbrechen</a>
+            <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Speichern</button>
+        </div>
+    </form>
+    {% if id and has_2fa %}
+    <div class="ps-card ps-card-body mt-3">
+        <div class="section-title">Zwei-Faktor-Anmeldung</div>
+        <p class="small text-muted">Aktiv. Zurücksetzen, wenn das Handy verloren oder gewechselt wurde – danach kann sie neu eingerichtet werden.</p>
+        <form action="{{ url_for('reset2fa', id=id) }}" method="post" onsubmit="return confirm('Zwei-Faktor-Anmeldung wirklich zurücksetzen?');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-outline-danger btn-sm" type="submit"><i class="bi bi-shield-x me-1"></i>Zurücksetzen</button>
+        </form>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

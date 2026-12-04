@@ -1,0 +1,232 @@
+{% extends 'layout.html' %}
+{% block title %}Handbuch{% endblock %}
+
+{% macro shots(items) -%}
+<div class="help-shots">
+    {% for file, caption in items %}
+    <figure>
+        <a href="{{ url_for('static', filename='img/hilfe/' ~ file ~ '.webp') }}" target="_blank" rel="noopener">
+            <img src="{{ url_for('static', filename='img/hilfe/' ~ file ~ '.webp') }}" alt="{{ caption }}" loading="lazy" width="390" height="760">
+        </a>
+        <figcaption>{{ caption }}</figcaption>
+    </figure>
+    {% endfor %}
+</div>
+{%- endmacro %}
+
+{% block content %}
+<div class="container" style="max-width: 860px;">
+    <div class="page-header d-flex flex-wrap justify-content-between align-items-end gap-2">
+        <div>
+            <h1>Handbuch</h1>
+            <p class="lead">So finden Sie einen Praxisbetrieb und schreiben einen Erfahrungsbericht.</p>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-secondary d-print-none" onclick="window.print()">
+            <i class="bi bi-printer me-1"></i>Drucken / als PDF
+        </button>
+    </div>
+
+    <figure class="help-hero mb-4">
+        <img src="{{ url_for('static', filename='img/hilfe/00-uebersicht-desktop.webp') }}" alt="Übersicht der Praxissuche am Computer" width="1280" height="760">
+        <figcaption>Die Praxissuche am Computer – am Handy funktioniert alles genauso (Screenshots unten).</figcaption>
+    </figure>
+
+    <nav class="ps-card ps-card-body mb-4 help-toc" aria-label="Inhalt">
+        <div class="section-title">Inhalt</div>
+        <ol class="mb-0">
+            <li><a href="#anmelden">Anmelden</a></li>
+            <li><a href="#suchen">Betrieb suchen</a></li>
+            <li><a href="#karte">Kartenansicht</a></li>
+            <li><a href="#betrieb">Die Seite eines Betriebs</a></li>
+            <li><a href="#bericht">Erfahrungsbericht schreiben</a></li>
+            <li><a href="#vorschlagen">Neuen Betrieb vorschlagen</a></li>
+            <li><a href="#probleme">Häufige Fragen &amp; Probleme</a></li>
+        </ol>
+    </nav>
+
+    {# ------------------------------------------------------------ #}
+    <section id="anmelden" class="ps-card ps-card-body mb-4 help-section">
+        <h2><span class="help-num">1</span>Anmelden</h2>
+        <ol>
+            <li>Öffnen Sie <strong>{{ (site.base_url or request.host_url).split('://')[-1].rstrip('/') }}</strong> – am Computer oder am Handy.</li>
+            <li>Geben Sie den <strong>Zugangscode</strong> ein. Den Code bekommen Sie von Ihrer Lehrkraft.</li>
+            <li>Tippen Sie auf <span class="ui-btn ui-primary"><i class="bi bi-box-arrow-in-right"></i> Anmelden</span>.</li>
+        </ol>
+        <p class="help-tip"><i class="bi bi-lightbulb"></i>Wenn Sie fertig sind, melden Sie sich über
+            <span class="ui-link"><i class="bi bi-box-arrow-right"></i> Abmelden</span> ab – besonders an Schul- oder fremden Computern.
+            Am Handy finden Sie das Menü hinter dem Symbol <i class="bi bi-list"></i> rechts oben.</p>
+        {{ shots([('01-anmelden', 'Code eingeben und auf „Anmelden“ tippen')]) }}
+    </section>
+
+    {# ------------------------------------------------------------ #}
+    <section id="suchen" class="ps-card ps-card-body mb-4 help-section">
+        <h2><span class="help-num">2</span>Betrieb suchen</h2>
+        <p>Nach der Anmeldung sehen Sie alle Praxisbetriebe. Jeder Betrieb ist eine Karte mit Name, Inhaber:in, Ort,
+            Betriebsarten und der Anzahl der Erfahrungsberichte <span class="text-success fw-semibold"><i class="bi bi-journal-text"></i> 3</span>.</p>
+
+        <h3>Suchfeld</h3>
+        <p>Tippen Sie einfach los – die Liste wird sofort kleiner. Gesucht wird in Name, Inhaber:in, Ort, PLZ, Region, Land und Betriebsart.</p>
+        <ul>
+            <li>Mehrere Wörter grenzen weiter ein: <code>Milchvieh Zillertal</code> findet Betriebe, auf die <em>beide</em> Wörter zutreffen.</li>
+            <li>Groß-/Kleinschreibung und Umlaute sind egal (<code>kaserei</code> findet auch „Käserei“).</li>
+        </ul>
+
+        {{ shots([('02-suche', 'Die Suche nach der Anmeldung'), ('03-suchfeld', 'Tippen grenzt die Liste sofort ein')]) }}
+
+        <h3>Filter</h3>
+        <p>Am Computer stehen die Filter links. Am Handy tippen Sie auf
+            <span class="ui-btn ui-outline"><i class="bi bi-sliders"></i></span> neben dem Suchfeld;
+            die rote Zahl daran zeigt, wie viele Filter aktiv sind.</p>
+        <ul>
+            <li><strong>Land</strong> – nur Betriebe aus einem Land anzeigen.</li>
+            <li><strong>Nur Betriebe mit Berichten</strong> – blendet Betriebe aus, zu denen es noch keinen Bericht gibt.</li>
+            <li><strong>Betriebsart</strong> – tippen Sie eine oder mehrere Arten an, z.B.
+                <span class="ui-chip">Almwirtschaft</span> <span class="ui-chip active">Käserei</span>.
+                Bei mehreren Arten wird jeder Betrieb angezeigt, der <em>mindestens eine</em> davon hat.</li>
+            <li><span class="ui-link">Alle zurücksetzen</span> löscht alle Filter und die Suche.</li>
+        </ul>
+        <p>Am Handy schließen Sie die Filter mit <span class="ui-btn ui-primary">… Ergebnisse anzeigen</span>.</p>
+        {{ shots([('04-filter', 'Betriebsarten antippen (mehrere möglich)'), ('05-filter-anzeigen', 'Filter schließen und Ergebnisse sehen'), ('06-filter-aktiv', 'Die rote Zahl zeigt aktive Filter')]) }}
+
+        <h3>Sortieren</h3>
+        <p>Über der Liste können Sie die Reihenfolge wählen: <strong>Zuletzt besucht</strong> (neueste Berichte zuerst),
+            <strong>Name A–Z</strong> oder <strong>Meiste Berichte</strong>.</p>
+
+        <p class="help-tip"><i class="bi bi-lightbulb"></i>Suche und Filter bleiben erhalten, wenn Sie einen Betrieb öffnen und
+            mit <span class="ui-link"><i class="bi bi-arrow-left"></i> Zurück zur Suche</span> zurückkehren.</p>
+    </section>
+
+    {# ------------------------------------------------------------ #}
+    <section id="karte" class="ps-card ps-card-body mb-4 help-section">
+        <h2><span class="help-num">3</span>Kartenansicht</h2>
+        <p>Mit <span class="ui-btn ui-outline"><i class="bi bi-map"></i> Karte</span> sehen Sie die gefundenen Betriebe auf einer Landkarte.
+            Suche und Filter gelten auch hier.</p>
+        <ul>
+            <li>Blaue Kreise mit Zahl fassen mehrere Betriebe zusammen. Antippen zoomt hinein.</li>
+            <li>Eine Stecknadel antippen zeigt den Namen – mit <span class="ui-link">Details ansehen →</span> öffnen Sie den Betrieb.</li>
+            <li>Zoomen mit <strong>+</strong>/<strong>−</strong> oder mit zwei Fingern.</li>
+        </ul>
+        <p class="help-tip"><i class="bi bi-info-circle"></i>Die Position ist ungefähr (meist der Ort, nicht der genaue Hof).
+            Einige Betriebe haben noch keine Position und erscheinen nur in der Liste.</p>
+        <p>Mit <span class="ui-btn ui-outline"><i class="bi bi-list-ul"></i> Liste</span> kommen Sie zurück zur Liste.</p>
+        {{ shots([('07-karte', 'Umschalten zwischen Liste und Karte')]) }}
+    </section>
+
+    {# ------------------------------------------------------------ #}
+    <section id="betrieb" class="ps-card ps-card-body mb-4 help-section">
+        <h2><span class="help-num">4</span>Die Seite eines Betriebs</h2>
+        <p>Tippen Sie auf einen Betrieb, um alle Informationen zu sehen:</p>
+        <ul>
+            <li><strong>Kontakt</strong> – Inhaber:in, Adresse, Telefon, E-Mail und Homepage. Mit
+                <span class="ui-btn ui-primary"><i class="bi bi-telephone"></i> Anrufen</span>,
+                <span class="ui-btn ui-outline"><i class="bi bi-envelope"></i> E-Mail</span> und
+                <span class="ui-btn ui-outline"><i class="bi bi-signpost-split"></i> Route</span> geht es direkt los.</li>
+            <li><strong>Fotos</strong> – antippen vergrößert ein Foto.</li>
+            <li><strong>Erfahrungsberichte</strong> – die neuesten zuerst. Lange Texte öffnen Sie mit <span class="ui-link">Weiterlesen</span>.
+                Ausführliche Berichte laden Sie mit <span class="ui-btn ui-outline"><i class="bi bi-file-earmark-arrow-down"></i> Bericht herunterladen</span>.</li>
+        </ul>
+        <p class="help-tip"><i class="bi bi-lightbulb"></i>Bei Fragen zu einem Betrieb können Sie die Verfasser:innen der Berichte über ihre E-Mail-Adresse kontaktieren.</p>
+        {{ shots([('08-betrieb', 'Kontakt mit Anrufen, E-Mail und Route'), ('09-fotos', 'Fotos antippen zum Vergrößern'), ('10-berichte', 'Erfahrungsberichte, neueste zuerst')]) }}
+    </section>
+
+    {# ------------------------------------------------------------ #}
+    <section id="bericht" class="ps-card ps-card-body mb-4 help-section">
+        <h2><span class="help-num">5</span>Erfahrungsbericht schreiben</h2>
+        <p>Nach Ihrem Praktikum helfen Sie den nächsten Schüler:innen mit einem Bericht.</p>
+        <ol>
+            <li>Suchen Sie den Betrieb und öffnen Sie ihn.</li>
+            <li>Tippen Sie auf <span class="ui-btn ui-primary"><i class="bi bi-pencil-square"></i> Bericht schreiben</span>.</li>
+            <li>Füllen Sie das Formular aus. Felder mit <span class="text-danger">*</span> sind Pflicht:
+                <ul>
+                    <li><strong>Vorname, Nachname, E-Mail</strong> – damit spätere Schüler:innen bei Fragen nachfragen können.</li>
+                    <li><strong>Kurzbeschreibung</strong> – ein paar Sätze, die auf einen Blick helfen (siehe unten).</li>
+                    <li><strong>Praxisbericht als Datei</strong> <span class="text-muted">(optional)</span> – Ihr ausführlicher Bericht als
+                        <strong>PDF</strong> oder <strong>Word</strong> (DOC/DOCX). Hier dürfen auch viele Bilder drin sein.</li>
+                    <li><strong>Fotos vom Betrieb</strong> <span class="text-muted">(optional)</span> – bis zu <strong>5 Fotos</strong> (JPG oder PNG).
+                        Tippen Sie auf das Feld <span class="ui-chip"><i class="bi bi-images"></i> Fotos auswählen</span>; am Handy können Sie auch direkt fotografieren.
+                        Große Fotos werden automatisch verkleinert.</li>
+                </ul>
+            </li>
+            <li>Tippen Sie auf <span class="ui-btn ui-primary"><i class="bi bi-send"></i> Bericht absenden</span> und warten Sie, bis die Bestätigung erscheint.</li>
+        </ol>
+        {{ shots([('11-bericht-button', '1. „Bericht schreiben“ auf der Seite des Betriebs'), ('12-formular', '2. Name und E-Mail eintragen'),
+                  ('13-text-datei', '3. Kurzbeschreibung und (optional) Datei'), ('14-fotos-hochladen', '4. Fotos auswählen (optional)'),
+                  ('15-absenden', '5. Bericht absenden')]) }}
+
+        <div class="help-box">
+            <div class="fw-semibold mb-1"><i class="bi bi-chat-square-text me-1"></i>Was gehört in die Kurzbeschreibung?</div>
+            <ul class="mb-0">
+                <li>Was haben Sie hauptsächlich gemacht? (z.B. Melken, Käsen, Almarbeit, Gästebetreuung)</li>
+                <li>Wie waren Unterkunft, Verpflegung und Arbeitszeiten?</li>
+                <li>Wie war die Betreuung durch die Familie / den Betrieb?</li>
+                <li>Würden Sie den Betrieb weiterempfehlen – und für wen?</li>
+            </ul>
+        </div>
+
+        <p class="help-warn"><i class="bi bi-exclamation-triangle"></i><span><strong>Achtung bei Fotos:</strong> Ein Betrieb zeigt immer nur die Fotos aus dem
+            <em>neuesten</em> Bericht mit Fotos – neue Fotos <strong>ersetzen</strong> die bisherigen. Fotos, die zu Ihrem Bericht gehören,
+            fügen Sie deshalb am besten in Ihr PDF/Word-Dokument ein. Fotografieren Sie Personen nur mit deren Erlaubnis.</span></p>
+        <p class="help-tip"><i class="bi bi-info-circle"></i>Pro Betrieb kann derselbe Name innerhalb von 24 Stunden nur einen Bericht einreichen
+            – so werden doppelte Einträge verhindert. Wenn Sie etwas korrigieren möchten, wenden Sie sich an Ihre Lehrkraft.</p>
+    </section>
+
+    {# ------------------------------------------------------------ #}
+    <section id="vorschlagen" class="ps-card ps-card-body mb-4 help-section">
+        <h2><span class="help-num">6</span>Neuen Betrieb vorschlagen</h2>
+        <p>Ihr Praxisbetrieb ist noch nicht in der Liste? Dann schlagen Sie ihn vor:</p>
+        <ol>
+            <li>Tippen Sie im Menü auf <span class="ui-link"><i class="bi bi-plus-circle"></i> Betrieb vorschlagen</span>.</li>
+            <li>Tragen Sie Name, Inhaber:in, Telefon, E-Mail und Adresse ein. Homepage und Region sind freiwillig.</li>
+            <li>Wählen Sie mindestens eine <strong>Betriebsart</strong> aus (antippen, mehrere möglich).</li>
+            <li>Tippen Sie auf <span class="ui-btn ui-primary"><i class="bi bi-send"></i> Vorschlag senden</span>.</li>
+        </ol>
+        {{ shots([('16-menue', 'Im Menü „Betrieb vorschlagen“ wählen'), ('17-vorschlagen', 'Daten des Betriebs eintragen'), ('18-betriebsart', 'Betriebsarten antippen')]) }}
+        <p>Die Schule prüft Ihren Vorschlag. Erst nach der Freischaltung erscheint der Betrieb in der Suche –
+            danach können Sie einen Bericht dazu schreiben.</p>
+        <p class="help-tip"><i class="bi bi-info-circle"></i>Gibt es schon einen Betrieb mit derselben E-Mail-Adresse, ist er vermutlich bereits eingetragen –
+            suchen Sie dann nach Name oder Ort.</p>
+    </section>
+
+    {# ------------------------------------------------------------ #}
+    <section id="probleme" class="ps-card ps-card-body mb-4 help-section">
+        <h2><span class="help-num">7</span>Häufige Fragen &amp; Probleme</h2>
+        <div class="accordion accordion-flush" id="faq">
+            {% set faqs = [
+                ('„Der Zugangscode ist nicht richtig“',
+                 'Achten Sie auf Tippfehler. Den aktuellen Code bekommen Sie von Ihrer Lehrkraft.'),
+                ('„Zu viele fehlgeschlagene Anmeldeversuche“',
+                 'Nach mehreren falschen Codes wird die Anmeldung kurz gesperrt. Warten Sie 15 Minuten und versuchen Sie es erneut.'),
+                ('Ich finde einen Betrieb nicht',
+                 'Prüfen Sie, ob noch Filter aktiv sind (Alle zurücksetzen) und versuchen Sie nur ein Wort, z.B. den Ort. Ist er nicht eingetragen, schlagen Sie ihn vor.'),
+                ('Ein Betrieb ist nicht auf der Karte',
+                 'Nicht alle Betriebe haben eine Position. In der Listenansicht sind trotzdem alle zu finden.'),
+                ('Die Dateien sind zu groß',
+                 'Alle Dateien eines Berichts zusammen dürfen höchstens ca. 38 MB groß sein. Speichern Sie Ihr Dokument als PDF und verkleinern Sie darin enthaltene Bilder.'),
+                ('„Die Sitzung ist abgelaufen“',
+                 'Sie waren zu lange inaktiv oder die Seite war sehr lange geöffnet. Laden Sie die Seite neu und senden Sie das Formular nochmals ab.'),
+                ('Daten eines Betriebs stimmen nicht / mein Bericht soll geändert werden',
+                 'Wenden Sie sich an Ihre Lehrkraft' ~ (' oder an ' ~ site.contact_email if site.contact_email else '') ~ '.'),
+            ] %}
+            {% for q, a in faqs %}
+            <div class="accordion-item">
+                <h3 class="accordion-header">
+                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq{{ loop.index }}"
+                            aria-expanded="false" aria-controls="faq{{ loop.index }}">{{ q }}</button>
+                </h3>
+                <div id="faq{{ loop.index }}" class="accordion-collapse collapse" data-bs-parent="#faq">
+                    <div class="accordion-body">{{ a }}</div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <div class="ps-card ps-card-body mb-4">
+        <div class="section-title">Hilfe &amp; Wünsche</div>
+        <p class="mb-0">Bei technischen Problemen oder Ideen für neue Funktionen schreiben Sie an
+            <a href="mailto:{{ site.contact_email }}">{{ site.contact_email }}</a>{% if site.contact_phone %} oder rufen Sie an: <a href="tel:{{ site.contact_phone|replace(' ', '') }}">{{ site.contact_phone }}</a>{% endif %}.</p>
+    </div>
+
+    <p class="d-print-none"><a href="#" class="small text-decoration-none"><i class="bi bi-arrow-up me-1"></i>Nach oben</a></p>
+</div>
+{% endblock %}

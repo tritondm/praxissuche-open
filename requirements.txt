@@ -1,0 +1,17 @@
+Click
+dominate
+Flask
+Flask-Bootstrap
+Flask-WTF
+itsdangerous
+Jinja2
+MarkupSafe
+mysqlclient
+netaddr
+visitor
+Werkzeug
+WTForms
+pymysql
+geopy
+pillow
+qrcode

@@ -1,0 +1,22 @@
+{% extends 'layout.html' %}
+{% from '_macros.html' import field %}
+{% block title %}Betriebsart umbenennen{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 640px;">
+    <div class="page-header">
+        <a href="{{ url_for('listbetriebsart') }}" class="small text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Alle Betriebsarten</a>
+        <h1 class="mt-2">Betriebsart umbenennen</h1>
+    </div>
+    <form action="{{ url_for('changebetriebsart', id=id) }}" method="post" data-loading>
+        {{ form.csrf_token }}
+        <div class="ps-card ps-card-body mb-3">
+            <div class="row g-3">{{ field(form.betriebsart, required=true) }}</div>
+        </div>
+        <div class="d-flex gap-2 justify-content-end">
+            <a href="{{ url_for('listbetriebsart') }}" class="btn btn-light">Abbrechen</a>
+            <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Speichern</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

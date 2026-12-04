@@ -1,0 +1,57 @@
+{% extends 'layout.html' %}
+{% from '_macros.html' import post_button %}
+{% block title %}Berichte verwalten{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1>Berichte</h1>
+        <p class="lead"><span id="n">{{ berichte|length }}</span> von {{ berichte|length }} Berichten</p>
+    </div>
+
+    <div class="ps-card">
+        <div class="p-3 border-bottom">
+            <div class="input-group">
+                <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                <input type="search" class="form-control" placeholder="Betrieb, Name, E-Mail, Text …" aria-label="Berichte filtern"
+                       data-filter="#tbl" data-filter-count="#n" autofocus>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover table-ps" id="tbl">
+                <thead>
+                    <tr>
+                        <th>Betrieb / Verfasser:in</th>
+                        <th class="d-none d-lg-table-cell">Bericht</th>
+                        <th class="d-none d-sm-table-cell">Datum</th>
+                        <th class="actions"><span class="visually-hidden">Aktionen</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for bericht in berichte %}
+                    {% set bet = betriebe.get(bericht.betrieb_id) %}
+                    <tr>
+                        <td style="min-width: 200px;">
+                            {% if bet %}<a href="{{ url_for('detail', id=bet.id) }}" class="fw-semibold text-decoration-none">{{ bet.name }}</a>
+                            {% else %}<span class="text-muted fst-italic">Betrieb gelöscht/offen</span>{% endif %}
+                            <div class="small">{{ bericht.vorname }} {{ bericht.nachname }} <span class="text-muted text-break">{{ bericht.email }}</span></div>
+                            <div class="small text-muted d-sm-none">{{ bericht.ts|datum }}</div>
+                        </td>
+                        <td class="d-none d-lg-table-cell small text-muted" style="max-width: 420px;">
+                            {{ (bericht.bericht or '')|truncate(160) }}
+                            {% if bericht.dokument %}<i class="bi bi-paperclip ms-1" title="Mit Datei"></i>{% endif %}
+                        </td>
+                        <td class="d-none d-sm-table-cell small text-nowrap">{{ bericht.ts|datum }}</td>
+                        <td class="actions">
+                            <a href="{{ url_for('changebebericht', id=bericht.id) }}" class="btn btn-sm btn-outline-primary" title="Bearbeiten" aria-label="Bearbeiten"><i class="bi bi-pencil"></i></a>
+                            {{ post_button(url_for('deletebericht', id=bericht.id), none, title='Löschen',
+                                           confirm='Bericht von ' ~ bericht.vorname ~ ' ' ~ bericht.nachname ~ ' wirklich löschen?') }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

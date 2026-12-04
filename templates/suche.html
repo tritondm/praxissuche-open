@@ -1,0 +1,162 @@
+{% extends 'layout.html' %}
+{% block title %}Betriebe suchen{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet.markercluster/MarkerCluster.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet.markercluster/MarkerCluster.Default.css') }}">
+{% endblock %}
+
+{% block content %}
+<section class="search-hero">
+    <div class="container">
+        <h1 class="mb-1">Praxisbetrieb finden</h1>
+        <p>{{ betriebe|length }} Betriebe – mit Erfahrungsberichten von Schüler:innen</p>
+    </div>
+</section>
+
+<div class="container search-box">
+    <div class="ps-card p-2 p-sm-3 mb-3">
+        <div class="d-flex gap-2">
+            <div class="input-group input-group-lg flex-grow-1">
+                <span class="input-group-text border-end-0"><i class="bi bi-search"></i></span>
+                <input id="q" type="search" class="form-control border-start-0 ps-0" placeholder="Name, Ort, Region, Betriebsart …"
+                       aria-label="Suchen" autocomplete="off" enterkeyhint="search">
+            </div>
+            <button class="btn btn-outline-primary btn-lg d-lg-none position-relative" type="button" data-bs-toggle="offcanvas"
+                    data-bs-target="#filters" aria-controls="filters" aria-label="Filter">
+                <i class="bi bi-sliders"></i>
+                <span id="filter-badge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill text-bg-danger d-none">0</span>
+            </button>
+        </div>
+    </div>
+
+    <div class="row g-0 g-lg-4">
+        {# ---------- Filter (Desktop: Spalte, Mobil: ausklappbar) ---------- #}
+        <div class="col-lg-4 col-xl-3">
+            <div class="offcanvas-lg offcanvas-start" tabindex="-1" id="filters" aria-labelledby="filtersLabel">
+                <div class="offcanvas-header border-bottom">
+                    <h5 class="offcanvas-title" id="filtersLabel">Filter</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#filters" aria-label="Schließen"></button>
+                </div>
+                <div class="offcanvas-body d-block">
+                    <div class="ps-card ps-card-body w-100">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <span class="section-title mb-0 d-none d-lg-block">Filter</span>
+                            <button type="button" class="btn btn-link btn-sm p-0" id="reset">Alle zurücksetzen</button>
+                        </div>
+
+                        <label for="land" class="form-label">Land</label>
+                        <select id="land" class="form-select mb-3">
+                            <option value="">Alle Länder</option>
+                            {% for land in laender %}<option value="{{ land }}">{{ land }}</option>{% endfor %}
+                        </select>
+
+                        <div class="form-check form-switch mb-3">
+                            <input class="form-check-input" type="checkbox" role="switch" id="nurBerichte">
+                            <label class="form-check-label" for="nurBerichte">Nur Betriebe mit Berichten</label>
+                        </div>
+
+                        <div class="form-label">Betriebsart</div>
+                        <div id="arten" class="d-flex flex-wrap">
+                            {% for art in arten %}
+                            <div class="filter-chip">
+                                <input type="checkbox" class="btn-check" id="art-{{ loop.index }}" value="{{ art }}" autocomplete="off">
+                                <label class="btn btn-outline-primary" for="art-{{ loop.index }}">{{ art }}</label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="d-lg-none position-sticky bottom-0 bg-body pt-2 pb-1 mt-2">
+                        <button type="button" class="btn btn-primary btn-lg w-100" data-bs-dismiss="offcanvas" data-bs-target="#filters">
+                            <span id="show-results">Ergebnisse anzeigen</span>
+                        </button>
+                    </div>
+
+                    <div class="ps-card ps-card-body mt-3 d-none d-lg-block">
+                        <div class="section-title">Betrieb fehlt?</div>
+                        <p class="small text-muted mb-2">Schlagen Sie einen neuen Praxisbetrieb vor – die Schule prüft und schaltet ihn frei.</p>
+                        <a href="{{ url_for('request_betrieb') }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-plus-circle me-1"></i>Betrieb vorschlagen</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {# ---------- Ergebnisse ---------- #}
+        <div class="col-lg-8 col-xl-9">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                <div class="me-auto fw-semibold"><span id="count">{{ betriebe|length }}</span> Betriebe</div>
+                <select id="sort" class="form-select form-select-sm w-auto" aria-label="Sortierung">
+                    <option value="last">Zuletzt besucht</option>
+                    <option value="name">Name A–Z</option>
+                    <option value="reports">Meiste Berichte</option>
+                </select>
+                <div class="btn-group btn-group-sm view-toggle" role="group" aria-label="Ansicht">
+                    <input type="radio" class="btn-check" name="view" id="view-list" value="list" checked>
+                    <label class="btn btn-outline-primary" for="view-list"><i class="bi bi-list-ul me-1"></i>Liste</label>
+                    <input type="radio" class="btn-check" name="view" id="view-map" value="map">
+                    <label class="btn btn-outline-primary" for="view-map"><i class="bi bi-map me-1"></i>Karte</label>
+                </div>
+            </div>
+
+            <div id="list" class="row row-cols-1 row-cols-md-2 g-3">
+                {% for b in betriebe %}
+                <div class="col result"
+                     data-id="{{ b.id }}"
+                     data-name="{{ (b.name or '')|lower }}"
+                     data-land="{{ b.land or '' }}"
+                     data-arten="{{ b.arten|join('|') }}"
+                     data-berichte="{{ b.berichte or 0 }}"
+                     data-last="{{ b.zuletzt_besucht or '' }}"
+                     data-search="{{ [b.name, b.inhaber_v, b.inhaber_n, b.ort, b.plz, b.land, b.region, b.betriebsform, b.arten|join(' ')]|select|join(' ')|lower }}">
+                    <div class="ps-card betrieb-card position-relative p-3">
+                        <div class="d-flex justify-content-between gap-2">
+                            <a href="{{ url_for('detail', id=b.id) }}" class="name stretched-link text-decoration-none">{{ b.name }}</a>
+                            <span class="report-count {% if b.berichte %}has-reports{% endif %}" title="Berichte">
+                                <i class="bi bi-journal-text"></i> {{ b.berichte or 0 }}
+                            </span>
+                        </div>
+                        <div class="meta mt-1">
+                            {% if b.inhaber_v or b.inhaber_n %}<div><i class="bi bi-person me-1"></i>{{ b.inhaber_v }} {{ b.inhaber_n }}</div>{% endif %}
+                            <div><i class="bi bi-geo-alt me-1"></i>{{ [b.plz, b.ort]|select|join(' ') }}{% if b.land %}, {{ b.land }}{% endif %}{% if b.region %} · {{ b.region }}{% endif %}</div>
+                        </div>
+                        {% if b.arten %}
+                        <div class="mt-2 d-flex flex-wrap gap-1">
+                            {% for a in b.arten[:4] %}<span class="badge">{{ a }}</span>{% endfor %}
+                            {% if b.arten|length > 4 %}<span class="badge">+{{ b.arten|length - 4 }}</span>{% endif %}
+                        </div>
+                        {% endif %}
+                        <div class="d-flex align-items-center justify-content-between mt-3 small">
+                            <span class="text-muted">{% if b.zuletzt_besucht %}Letzter Bericht {{ b.zuletzt_besucht|monat }}{% else %}Noch kein Bericht{% endif %}</span>
+                            <span class="d-flex gap-1 position-relative" style="z-index: 2;">
+                                {% if b.tel %}<a class="btn btn-sm btn-light" href="tel:{{ b.tel|replace(' ', '') }}" title="Anrufen" aria-label="{{ b.name }} anrufen"><i class="bi bi-telephone"></i></a>{% endif %}
+                                {% if b.email %}<a class="btn btn-sm btn-light" href="mailto:{{ b.email }}" title="E-Mail" aria-label="E-Mail an {{ b.name }}"><i class="bi bi-envelope"></i></a>{% endif %}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <div id="empty" class="empty-state d-none">
+                <i class="bi bi-search"></i>
+                Keine Betriebe gefunden.<br>
+                <button type="button" class="btn btn-link" id="reset2">Filter zurücksetzen</button>
+            </div>
+
+            <div id="map-wrap" class="d-none">
+                <div id="map" role="region" aria-label="Karte der Betriebe"></div>
+                <p class="small text-muted mt-2"><span id="map-count">0</span> der gefundenen Betriebe haben Koordinaten und werden auf der Karte angezeigt.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script type="application/json" id="map-data">{{ map_points|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/leaflet.markercluster/leaflet.markercluster.js') }}"></script>
+<script src="{{ url_for('static', filename='js/suche.js') }}?v=3"></script>
+{% endblock %}

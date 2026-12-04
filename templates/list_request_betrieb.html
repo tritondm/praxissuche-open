@@ -1,0 +1,47 @@
+{% extends 'layout.html' %}
+{% from '_macros.html' import post_button %}
+{% block title %}Anfragen{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 1000px;">
+    <div class="page-header">
+        <h1>Anfragen</h1>
+        <p class="lead">Von Schüler:innen vorgeschlagene Betriebe. Nach dem Freischalten erscheinen sie in der Suche.</p>
+    </div>
+
+    {% for b in betriebe %}
+    <div class="ps-card ps-card-body mb-3">
+        <div class="d-flex flex-wrap justify-content-between gap-3">
+            <div class="flex-grow-1" style="min-width: 240px;">
+                <h2 class="h5 mb-1">{{ b.name }}</h2>
+                <div class="text-muted small mb-2">{{ b.inhaber_v }} {{ b.inhaber_n }}</div>
+                <div class="row small g-2">
+                    <div class="col-sm-6">
+                        <div><i class="bi bi-geo-alt me-1 text-muted"></i>{{ b.adresse }}, {{ [b.plz, b.ort]|select|join(' ') }}</div>
+                        <div class="ms-3">{{ b.land }}{% if b.region %} · {{ b.region }}{% endif %}</div>
+                    </div>
+                    <div class="col-sm-6">
+                        {% if b.tel %}<div><i class="bi bi-telephone me-1 text-muted"></i><a href="tel:{{ b.tel|replace(' ', '') }}">{{ b.tel }}</a></div>{% endif %}
+                        {% if b.email %}<div class="text-break"><i class="bi bi-envelope me-1 text-muted"></i><a href="mailto:{{ b.email }}">{{ b.email }}</a></div>{% endif %}
+                        {% set web = b.url|safe_url %}
+                        {% if web %}<div class="text-break"><i class="bi bi-globe me-1 text-muted"></i><a href="{{ web }}" target="_blank" rel="noopener noreferrer">{{ web }}</a></div>{% endif %}
+                    </div>
+                </div>
+                {% if b.arten %}<div class="mt-2 d-flex flex-wrap gap-1">{% for a in b.arten %}<span class="badge art-badge">{{ a }}</span>{% endfor %}</div>{% endif %}
+            </div>
+            <div class="d-flex flex-row flex-sm-column gap-2 align-items-stretch">
+                {{ post_button(url_for('accept_request', id=b.id), 'Freischalten', icon='check-lg', cls='btn-success') }}
+                <a href="{{ url_for('changebetrieb', id=b.id) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i> <span class="d-none d-md-inline">Bearbeiten</span></a>
+                {{ post_button(url_for('deletebetrieb', id=b.id), 'Ablehnen', icon='x-lg', next=url_for('listrequest'),
+                               confirm='Anfrage „' ~ b.name ~ '“ ablehnen und löschen?', confirm_button='Ablehnen') }}
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="ps-card empty-state">
+        <i class="bi bi-inbox"></i>
+        Keine offenen Anfragen.
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

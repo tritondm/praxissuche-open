@@ -1,0 +1,21 @@
+{% extends 'layout.html' %}
+{% block title %}{{ title or 'Hinweis' }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="ps-card mx-auto" style="max-width: 560px;">
+        <div class="ps-card-body p-4 text-center">
+            {% if survey == 'error' %}
+                <i class="bi bi-exclamation-triangle text-warning" style="font-size: 2.5rem;"></i>
+            {% else %}
+                <i class="bi bi-check-circle text-success" style="font-size: 2.5rem;"></i>
+            {% endif %}
+            <h1 class="h5 mt-3">{{ message }}</h1>
+            {% if edvemail and site.contact_email %}
+                <p class="text-muted small">Bei technischen Problemen: <a href="mailto:{{ site.contact_email }}">{{ site.contact_email }}</a></p>
+            {% endif %}
+            <a href="{{ okbacklink or '/' }}" class="btn btn-primary mt-2">Weiter</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

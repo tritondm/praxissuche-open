@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="260" height="60" viewBox="0 0 260 60">
+  <rect x="2" y="8" width="44" height="44" rx="10" fill="#145c8e"/>
+  <path d="M14 38 L24 22 L34 38 Z" fill="#fff"/>
+  <text x="58" y="30" font-family="sans-serif" font-size="18" font-weight="700" fill="#1d2b36">Meine Schule</text>
+  <text x="58" y="48" font-family="sans-serif" font-size="12" fill="#5b6b79">Logo in config.py anpassen</text>
+</svg>

@@ -1,0 +1,66 @@
+{# Formularfeld mit Label, Pflicht-Markierung, Hilfetext und Fehlermeldung #}
+{% macro field(f, required=false, help=none, col='col-12', type=none, autocomplete=none, inputmode=none) -%}
+<div class="{{ col }}">
+    <label class="form-label" for="{{ f.id }}">{{ f.label.text }}{% if required %}<span class="required-mark" aria-hidden="true">*</span>{% endif %}</label>
+    {% set cls = 'form-select' if f.type in ['SelectField'] else 'form-control' %}
+    {% set attrs = {} %}
+    {% if required %}{% set _ = attrs.update({'required': 'required'}) %}{% endif %}
+    {% if type %}{% set _ = attrs.update({'type': type}) %}{% endif %}
+    {% if autocomplete %}{% set _ = attrs.update({'autocomplete': autocomplete}) %}{% endif %}
+    {% if inputmode %}{% set _ = attrs.update({'inputmode': inputmode}) %}{% endif %}
+    {% if help %}{% set _ = attrs.update({'aria-describedby': f.id ~ '-help'}) %}{% endif %}
+    {{ f(class_=cls ~ (' is-invalid' if f.errors else ''), **attrs) }}
+    {% if help %}<div class="form-text" id="{{ f.id }}-help">{{ help }}</div>{% endif %}
+    {% for e in f.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+</div>
+{%- endmacro %}
+
+{# Betriebsarten als Auswahl-Chips (statt riesiger Mehrfachauswahl) #}
+{% macro art_picker(f, required=false) -%}
+<div class="col-12">
+    <label class="form-label d-block">{{ f.label.text }}{% if required %}<span class="required-mark" aria-hidden="true">*</span>{% endif %}
+        <span class="form-text ms-1">– mehrere möglich</span></label>
+    <div class="art-picker {% if f.errors %}border-danger{% endif %}">
+        {% set selected = f.data or [] %}
+        {% for value, label in f.choices %}
+            <input type="checkbox" class="btn-check" name="{{ f.name }}" id="{{ f.id }}-{{ value }}" value="{{ value }}" autocomplete="off"
+                   {% if value in selected %}checked{% endif %}>
+            <label class="btn btn-outline-primary" for="{{ f.id }}-{{ value }}">{{ label }}</label>
+        {% endfor %}
+    </div>
+    {% for e in f.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+</div>
+{%- endmacro %}
+
+{# Bild-Upload mit Vorschau; existing = Liste vorhandener Dateinamen (optional entfernbar) #}
+{% macro image_upload(label='Fotos', existing=[], removable=false, help='Bis zu 5 Fotos (JPG oder PNG).') -%}
+<div class="col-12">
+    <label class="form-label" for="bilder">{{ label }}</label>
+    <input type="file" class="d-none" id="bilder" name="bilder" accept="image/jpeg,image/png" multiple>
+    <div class="dropzone" role="button" tabindex="0" data-input="bilder" data-preview="bilder-preview" data-max="5">
+        <i class="bi bi-images"></i>
+        <div class="fw-semibold mt-1">Fotos auswählen</div>
+        <div class="small text-muted">{{ help }} Auf dem Handy kann direkt die Kamera verwendet werden.</div>
+        <div class="small text-primary mt-1 dropzone-info"></div>
+    </div>
+    <div class="preview-grid" id="bilder-preview">
+        {% for img in existing %}
+            <div class="thumb">
+                <img src="{{ url_for('show_image', filename=img) }}" alt="Foto {{ loop.index }}" loading="lazy">
+                {% if removable %}
+                <label class="remove-toggle"><input type="checkbox" name="remove_bild" value="{{ img }}"> entfernen</label>
+                {% endif %}
+            </div>
+        {% endfor %}
+    </div>
+</div>
+{%- endmacro %}
+
+{# Kleines POST-Formular fuer Aktionen wie Loeschen #}
+{% macro post_button(action, label, icon='trash', cls='btn-outline-danger', confirm=none, confirm_button='Löschen', confirm_class='btn-danger', next=none, title=none) -%}
+<form method="post" action="{{ action }}" class="d-inline" {% if confirm %}data-confirm="{{ confirm }}" data-confirm-button="{{ confirm_button }}" data-confirm-class="{{ confirm_class }}"{% endif %}>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    <button type="submit" class="btn btn-sm {{ cls }}" {% if title %}title="{{ title }}" aria-label="{{ title }}"{% endif %}><i class="bi bi-{{ icon }}"></i>{% if label %} <span class="d-none d-md-inline">{{ label }}</span>{% endif %}</button>
+</form>
+{%- endmacro %}

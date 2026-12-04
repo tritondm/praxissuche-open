@@ -1,0 +1,27 @@
+{% extends 'layout.html' %}
+{% block title %}Anmelden{% endblock %}
+
+{% block content %}
+<div class="login-wrap">
+    <div class="ps-card login-card">
+        <div class="ps-card-body p-4 p-sm-5">
+            <div class="text-center mb-4">
+                <h1 class="h4 fw-bold mb-1">Praxissuche</h1>
+                <p class="text-muted mb-0">Praxisbetriebe finden und Erfahrungsberichte lesen</p>
+            </div>
+            <form action="{{ url_for('slogin') }}" method="post" data-loading>
+                {{ logins.csrf_token }}
+                <label class="form-label" for="password">Zugangscode</label>
+                {{ logins.password(class_='form-control form-control-lg', placeholder='Code eingeben', autocomplete='current-password', autofocus=true, required=true) }}
+                <div class="form-text mb-3">Den Code bekommen Sie von Ihrer Lehrkraft.</div>
+                <button class="btn btn-primary btn-lg w-100" type="submit" data-loading-text="Anmelden …">
+                    <i class="bi bi-box-arrow-in-right me-1"></i>Anmelden
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+<div class="text-center pb-3">
+    <a class="small text-muted" href="{{ url_for('hilfe') }}">Handbuch</a>
+</div>
+{% endblock %}

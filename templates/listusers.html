@@ -1,0 +1,39 @@
+{% extends 'layout.html' %}
+{% from '_macros.html' import post_button %}
+{% block title %}Benutzer{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 900px;">
+    <div class="page-header d-flex flex-wrap justify-content-between align-items-end gap-2">
+        <div>
+            <h1>Benutzer</h1>
+            <p class="lead">Lehrkräfte mit Zugang zur Verwaltung.</p>
+        </div>
+        <a href="{{ url_for('adduser') }}" class="btn btn-primary"><i class="bi bi-person-plus me-1"></i>Benutzer anlegen</a>
+    </div>
+
+    <div class="ps-card">
+        <div class="table-responsive">
+            <table class="table table-hover table-ps">
+                <thead><tr><th>Name</th><th class="d-none d-sm-table-cell">E-Mail</th><th class="actions"><span class="visually-hidden">Aktionen</span></th></tr></thead>
+                <tbody>
+                    {% for user in users %}
+                    <tr>
+                        <td>
+                            <span class="fw-semibold">{{ user.firstname }} {{ user.lastname }}</span>{% if user.has_2fa %} <i class="bi bi-shield-check text-success" title="Zwei-Faktor-Anmeldung aktiv"></i>{% endif %}
+                            <div class="small text-muted d-sm-none text-break">{{ user.email }}</div>
+                        </td>
+                        <td class="d-none d-sm-table-cell text-break">{{ user.email }}</td>
+                        <td class="actions">
+                            <a href="{{ url_for('changeuser', id=user.id) }}" class="btn btn-sm btn-outline-primary" title="Bearbeiten" aria-label="Bearbeiten"><i class="bi bi-pencil"></i></a>
+                            {{ post_button(url_for('deleteuser', id=user.id), none, title='Löschen',
+                                           confirm='Benutzer ' ~ user.firstname ~ ' ' ~ user.lastname ~ ' wirklich löschen?') }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

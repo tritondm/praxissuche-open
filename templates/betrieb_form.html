@@ -1,0 +1,90 @@
+{% extends 'layout.html' %}
+{% from '_macros.html' import field, art_picker, image_upload, post_button %}
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 900px;">
+    <div class="page-header">
+        <a href="{{ url_for('listbetrieb') }}" class="small text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Alle Betriebe</a>
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mt-2">
+            <h1>{{ title }}</h1>
+            {% if id %}<a href="{{ url_for('detail', id=id) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-eye me-1"></i>Ansicht für Schüler:innen</a>{% endif %}
+        </div>
+    </div>
+
+    {% if form.errors %}
+    <div class="alert alert-danger"><i class="bi bi-exclamation-triangle-fill me-2"></i>Bitte die markierten Felder ausfüllen bzw. korrigieren.</div>
+    {% endif %}
+
+    <form action="{{ url_for('changebetrieb', id=id) if id else url_for('addbetrieb') }}" method="post" enctype="multipart/form-data" data-loading novalidate>
+        {{ form.csrf_token }}
+
+        <div class="ps-card ps-card-body mb-3">
+            <div class="section-title">Betrieb</div>
+            <div class="row g-3">
+                {{ field(form.name, required=true) }}
+                {{ field(form.inhaber_v, col='col-sm-6') }}
+                {{ field(form.inhaber_n, col='col-sm-6') }}
+            </div>
+        </div>
+
+        <div class="ps-card ps-card-body mb-3">
+            <div class="section-title">Kontakt</div>
+            <div class="row g-3">
+                {{ field(form.tel, col='col-sm-6', type='tel', inputmode='tel') }}
+                {{ field(form.email, col='col-sm-6', type='email', inputmode='email') }}
+                {{ field(form.url, inputmode='url') }}
+            </div>
+        </div>
+
+        <div class="ps-card ps-card-body mb-3">
+            <div class="section-title">Adresse</div>
+            <div class="row g-3">
+                {{ field(form.adresse) }}
+                {{ field(form.plz, col='col-4 col-sm-3') }}
+                {{ field(form.ort, required=true, col='col-8 col-sm-9') }}
+                {{ field(form.land, required=true, col='col-sm-6') }}
+                {{ field(form.region, col='col-sm-6') }}
+            </div>
+        </div>
+
+        <div class="ps-card ps-card-body mb-3">
+            <div class="row g-3">
+                {{ art_picker(form.betriebsart) }}
+            </div>
+        </div>
+
+        <div class="ps-card ps-card-body mb-3">
+            <div class="row g-3">
+                {{ image_upload(label='Fotos', existing=images, removable=true,
+                                help='Bis zu 5 Fotos insgesamt (JPG oder PNG). Neue Fotos werden ergänzt.') }}
+            </div>
+        </div>
+
+        <div class="sticky-actions">
+            <div class="d-flex flex-wrap gap-2 justify-content-end">
+                <a href="{{ url_for('listbetrieb') }}" class="btn btn-light">Abbrechen</a>
+                {% if id %}
+                <button type="submit" name="save_next" value="1" class="btn btn-outline-primary" data-loading-text="Speichern …">
+                    Speichern &amp; nächster <i class="bi bi-arrow-right ms-1"></i>
+                </button>
+                {% endif %}
+                <button type="submit" class="btn btn-primary" data-loading-text="Speichern …"><i class="bi bi-check-lg me-1"></i>Speichern</button>
+            </div>
+        </div>
+    </form>
+
+    {% if id %}
+    <div class="ps-card ps-card-body mt-4 border-danger-subtle">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <div class="fw-semibold">Betrieb löschen</div>
+                <div class="small text-muted">Der Betrieb verschwindet aus der Suche. Berichte bleiben in der Datenbank.</div>
+            </div>
+            {{ post_button(url_for('deletebetrieb', id=id), 'Betrieb löschen',
+                           confirm='Soll „' ~ form.name.data ~ '“ wirklich gelöscht werden?') }}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,57 @@
+{% extends 'layout.html' %}
+{% from '_macros.html' import field, image_upload, post_button %}
+{% block title %}Bericht bearbeiten{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 820px;">
+    <div class="page-header">
+        <a href="{{ url_for('listberichte') }}" class="small text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Alle Berichte</a>
+        <h1 class="mt-2">Bericht bearbeiten</h1>
+        {% if bet %}<p class="lead">zu <a href="{{ url_for('detail', id=bet.id) }}">{{ bet.name }}</a> · eingereicht am {{ bericht.ts|datum('%d.%m.%Y %H:%M') }}</p>{% endif %}
+    </div>
+
+    <form action="{{ url_for('changebebericht', id=id) }}" method="post" enctype="multipart/form-data" data-loading novalidate>
+        {{ form.csrf_token }}
+        <div class="ps-card ps-card-body mb-3">
+            <div class="row g-3">
+                {{ field(form.vorname, required=true, col='col-sm-6') }}
+                {{ field(form.nachname, required=true, col='col-sm-6') }}
+                {{ field(form.email, required=true, type='email') }}
+                {{ field(form.bericht, required=true) }}
+                <div class="col-12">
+                    <label class="form-label" for="doc">Datei</label>
+                    {% if bericht.dokument %}
+                    <div class="d-flex flex-wrap align-items-center gap-3 mb-2">
+                        <a href="{{ url_for('download_file', filename='berichte/' ~ bericht.dokument) }}"><i class="bi bi-file-earmark me-1"></i>{{ bericht.dokument }}</a>
+                        <div class="form-check mb-0">
+                            <input class="form-check-input" type="checkbox" name="remove_doc" value="1" id="remove_doc">
+                            <label class="form-check-label small" for="remove_doc">Datei entfernen</label>
+                        </div>
+                    </div>
+                    {% endif %}
+                    <input class="form-control" type="file" id="doc" name="doc" accept=".pdf,.doc,.docx">
+                    <div class="form-text">{% if bericht.dokument %}Eine neue Datei ersetzt die bisherige.{% else %}PDF oder Word.{% endif %}</div>
+                </div>
+            </div>
+        </div>
+        <div class="ps-card ps-card-body mb-3">
+            <div class="row g-3">
+                {{ image_upload(label='Neue Fotos für den Betrieb', help='Optional. Neue Fotos ersetzen die Fotos des Betriebs.') }}
+            </div>
+        </div>
+        <div class="sticky-actions">
+            <div class="d-flex gap-2 justify-content-end">
+                <a href="{{ url_for('listberichte') }}" class="btn btn-light">Abbrechen</a>
+                <button type="submit" class="btn btn-primary" data-loading-text="Speichern …"><i class="bi bi-check-lg me-1"></i>Speichern</button>
+            </div>
+        </div>
+    </form>
+
+    <div class="ps-card ps-card-body mt-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div><div class="fw-semibold">Bericht löschen</div><div class="small text-muted">Auch die hochgeladene Datei wird gelöscht.</div></div>
+            {{ post_button(url_for('deletebericht', id=id), 'Bericht löschen', confirm='Diesen Bericht wirklich löschen?') }}
+        </div>
+    </div>
+</div>
+{% endblock %}

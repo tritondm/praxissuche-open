@@ -1,0 +1,22 @@
+# Konfiguration mit Passwörtern - nie ins Repo
+config.py
+
+# Hochgeladene Berichte und Fotos
+upload/
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# Datenbank-Dumps und Backups
+*.sql.gz
+dump-*.sql
+backup/
+
+# Editor / System
+.idea/
+.vscode/
+.DS_Store
+.~lock.*

@@ -1,0 +1,33 @@
+{% extends 'layout.html' %}
+{% block title %}Verwaltung – Anmelden{% endblock %}
+
+{% block content %}
+<div class="login-wrap">
+    <div class="ps-card login-card">
+        <div class="ps-card-body p-4 p-sm-5">
+            <div class="text-center mb-4">
+                <h1 class="h4 fw-bold mb-1">Verwaltung</h1>
+                <p class="text-muted mb-0">Anmeldung für Lehrkräfte</p>
+            </div>
+            <form action="{{ url_for('admin') }}" method="post" data-loading>
+                {{ login.csrf_token }}
+                <input type="hidden" name="next" value="{{ next }}">
+                <div class="mb-3">
+                    <label class="form-label" for="username">Benutzername</label>
+                    {{ login.username(class_='form-control form-control-lg', autocomplete='username', autocapitalize='none', autofocus=true, required=true) }}
+                </div>
+                <div class="mb-4">
+                    <label class="form-label" for="password">Passwort</label>
+                    {{ login.password(class_='form-control form-control-lg', autocomplete='current-password', required=true) }}
+                </div>
+                <button class="btn btn-primary btn-lg w-100" type="submit" data-loading-text="Anmelden …">
+                    <i class="bi bi-box-arrow-in-right me-1"></i>Anmelden
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+<div class="text-center pb-3">
+    <a class="small text-muted" href="{{ url_for('slogin') }}">Zur Anmeldung für Schüler:innen</a>
+</div>
+{% endblock %}

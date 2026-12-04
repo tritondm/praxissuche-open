@@ -1,0 +1,35 @@
+{% extends 'layout.html' %}
+{% block title %}Audit-Log{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1>Audit-Log</h1>
+        <p class="lead">Die letzten {{ logs|length }} Einträge (Anmeldungen und Änderungen).</p>
+    </div>
+    <div class="ps-card">
+        <div class="p-3 border-bottom">
+            <div class="input-group">
+                <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                <input type="search" class="form-control" placeholder="Benutzer, IP, Aktion …" aria-label="Log filtern" data-filter="#tbl">
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover table-ps" id="tbl">
+                <thead><tr><th>Zeit</th><th>Benutzer</th><th>Aktion</th><th class="d-none d-md-table-cell">Details</th><th class="d-none d-md-table-cell">IP</th></tr></thead>
+                <tbody>
+                    {% for log in logs %}
+                    <tr class="{% if log.text in ['FalseLogin', 'FlaseLogin'] %}table-warning{% endif %}">
+                        <td class="text-nowrap small">{{ log.ts|datum('%d.%m.%Y %H:%M') }}</td>
+                        <td class="small">{{ log.user }}</td>
+                        <td class="small">{% if log.text in ['FalseLogin', 'FlaseLogin'] %}<i class="bi bi-x-circle text-danger me-1"></i>Fehlgeschlagene Anmeldung{% else %}{{ log.text }}{% endif %}</td>
+                        <td class="small text-muted d-none d-md-table-cell">{{ log.action }}{% if log.register_id %} #{{ log.register_id }}{% endif %}</td>
+                        <td class="small text-muted d-none d-md-table-cell">{{ log.ip }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

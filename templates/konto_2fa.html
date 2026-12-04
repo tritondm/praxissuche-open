@@ -1,0 +1,50 @@
+{% extends 'layout.html' %}
+{% block title %}Zwei-Faktor-Anmeldung{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 640px;">
+    <div class="page-header">
+        <h1 class="mt-2"><i class="bi bi-shield-lock me-2"></i>Zwei-Faktor-Anmeldung</h1>
+        <p class="text-muted">Zusätzlich zum Passwort wird bei der Anmeldung ein Code aus einer Authenticator-App abgefragt
+            (z. B. Microsoft Authenticator, Google Authenticator, Aegis, 2FAS). So bleibt der Verwaltungsbereich geschützt,
+            auch wenn jemand Ihr Passwort kennt.</p>
+    </div>
+
+    {% if enabled %}
+    <div class="ps-card ps-card-body mb-3">
+        <p class="mb-3"><span class="badge text-bg-success"><i class="bi bi-check-circle me-1"></i>Eingeschaltet</span></p>
+        {% if required %}
+        <p class="mb-0 text-muted">Die Zwei-Faktor-Anmeldung ist für alle Admins vorgeschrieben und kann nicht ausgeschaltet werden.
+            Bei einem neuen Handy: eine:n andere:n Admin bitten, sie zurückzusetzen, und neu einrichten.</p>
+        {% else %}
+        <form method="post" data-loading>
+            {{ form.csrf_token }}
+            <label class="form-label" for="code">Zum Ausschalten aktuellen Code eingeben</label>
+            <div class="d-flex gap-2">
+                {{ form.code(class_='form-control', inputmode='numeric', autocomplete='one-time-code', required=true, maxlength=7, placeholder='123456', style='max-width:10rem') }}
+                <button class="btn btn-outline-danger" type="submit"><i class="bi bi-shield-x me-1"></i>Ausschalten</button>
+            </div>
+        </form>
+        {% endif %}
+    </div>
+    {% else %}
+    <div class="ps-card ps-card-body mb-3">
+        {% if required %}<div class="alert alert-warning">Für den Verwaltungsbereich ist die Zwei-Faktor-Anmeldung vorgeschrieben.</div>{% endif %}
+        <div class="section-title">1 · QR-Code mit der Authenticator-App scannen</div>
+        {% if qr %}
+        <div class="text-center my-3"><div class="d-inline-block bg-white p-2 border rounded" style="width:220px">{{ qr|safe }}</div></div>
+        {% endif %}
+        <p class="small text-muted mb-1">Kein Scannen möglich? Diesen Schlüssel in der App manuell eingeben:</p>
+        <p><code class="fs-6 user-select-all">{{ secret }}</code></p>
+        <div class="section-title mt-4">2 · Angezeigten Code eingeben</div>
+        <form method="post" data-loading>
+            {{ form.csrf_token }}
+            <div class="d-flex gap-2">
+                {{ form.code(class_='form-control', inputmode='numeric', autocomplete='one-time-code', required=true, maxlength=7, placeholder='123456', style='max-width:10rem') }}
+                <button class="btn btn-primary" type="submit"><i class="bi bi-shield-check me-1"></i>Einschalten</button>
+            </div>
+        </form>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
