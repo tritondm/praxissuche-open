@@ -35,6 +35,7 @@ An der HBLFA Tirol sind das derzeit 784 Betriebe in 19 Ländern und 811 Erfahrun
 
 **Für Lehrkräfte (Verwaltung)**
 - Betriebe anlegen, bearbeiten, löschen; Vorschläge prüfen und freischalten
+- viele Betriebe auf einmal aus einer Excel- oder CSV-Datei importieren, mit Vorlage und Vorschau vor dem Speichern
 - Mail-Benachrichtigung bei neuen Vorschlägen (SMTP oder Microsoft Graph mit OAuth 2.0)
 - Berichte, Sparten und Benutzer verwalten
 - Änderungsprotokoll (Audit-Log) aller Aktionen

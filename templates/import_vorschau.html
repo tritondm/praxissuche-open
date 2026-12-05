@@ -1,0 +1,107 @@
+{% extends 'layout.html' %}
+{% block title %}Import prüfen{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <a href="{{ url_for('importbetriebe') }}" class="small text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Andere Datei hochladen</a>
+        <h1 class="mt-2">Import prüfen</h1>
+        <p class="lead">{{ result.filename }} · {{ result.rows|length }} Zeilen</p>
+    </div>
+
+    <div class="row g-3 mb-3">
+        <div class="col-sm-4"><div class="ps-card ps-card-body h-100">
+            <div class="small text-muted">Werden importiert</div>
+            <div class="fs-3 fw-semibold text-success">{{ result.count_ok }}</div>
+            {% if result.count_warning %}<div class="small text-muted">davon {{ result.count_warning }} mit Hinweis</div>{% endif %}
+        </div></div>
+        <div class="col-sm-4"><div class="ps-card ps-card-body h-100">
+            <div class="small text-muted">Werden übersprungen</div>
+            <div class="fs-3 fw-semibold {% if result.count_error %}text-danger{% endif %}">{{ result.count_error }}</div>
+            <div class="small text-muted">wegen Fehler oder Duplikat</div>
+        </div></div>
+        <div class="col-sm-4"><div class="ps-card ps-card-body h-100">
+            <div class="small text-muted">Neue Betriebsarten</div>
+            <div class="fs-3 fw-semibold">{{ result.new_arten|length }}</div>
+            {% if result.new_arten %}<div class="small text-muted">{{ result.new_arten|join(', ') }}</div>{% endif %}
+        </div></div>
+    </div>
+
+    {% if result.unknown_columns %}
+    <div class="alert alert-warning"><i class="bi bi-exclamation-circle-fill me-2"></i>
+        Diese Spalten wurden nicht erkannt und werden ignoriert: <strong>{{ result.unknown_columns|join(', ') }}</strong>.
+        Bitte die Spaltennamen mit der <a href="{{ url_for('importbetriebe') }}">Beschreibung</a> vergleichen.</div>
+    {% endif %}
+
+    <form action="{{ url_for('importbetriebe_ausfuehren') }}" method="post" data-loading class="mb-3">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="d-flex flex-wrap gap-2 justify-content-end">
+            <a href="{{ url_for('importbetriebe') }}" class="btn btn-light">Abbrechen</a>
+            <button type="submit" class="btn btn-primary" {% if not result.count_ok %}disabled{% endif %} data-loading-text="Wird importiert …">
+                <i class="bi bi-check-lg me-1"></i>{{ result.count_ok }} Betriebe importieren</button>
+        </div>
+    </form>
+
+    <div class="ps-card">
+        <div class="p-3 border-bottom d-flex flex-wrap gap-3 align-items-center">
+            <div class="btn-group btn-group-sm" role="group" aria-label="Zeilen filtern">
+                <input type="radio" class="btn-check" name="flt" id="flt-all" value="all" checked>
+                <label class="btn btn-outline-secondary" for="flt-all">Alle</label>
+                <input type="radio" class="btn-check" name="flt" id="flt-err" value="err">
+                <label class="btn btn-outline-secondary" for="flt-err">Nur Fehler ({{ result.count_error }})</label>
+                <input type="radio" class="btn-check" name="flt" id="flt-warn" value="warn">
+                <label class="btn btn-outline-secondary" for="flt-warn">Nur Hinweise ({{ result.count_warning }})</label>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover table-ps mb-0" id="vorschau">
+                <thead>
+                    <tr>
+                        <th>Zeile</th>
+                        <th>Status</th>
+                        <th>{{ labels.name }}</th>
+                        <th>{{ labels.ort }} / {{ labels.land }}</th>
+                        <th class="d-none d-lg-table-cell">Inhaber:in</th>
+                        <th class="d-none d-lg-table-cell">Kontakt</th>
+                        <th class="d-none d-md-table-cell">Betriebsarten</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in result.rows %}
+                    {% set d = r.data %}
+                    <tr data-state="{{ 'err' if r.errors else ('warn' if r.warnings else 'ok') }}" class="{{ 'table-danger' if r.errors else ('table-warning' if r.warnings else '') }}">
+                        <td class="text-muted">{{ r.line }}</td>
+                        <td class="small">
+                            {% if r.errors %}<span class="text-danger fw-semibold"><i class="bi bi-x-circle-fill me-1"></i>wird übersprungen</span>
+                            {% elif r.warnings %}<span class="text-warning-emphasis fw-semibold"><i class="bi bi-exclamation-circle-fill me-1"></i>Hinweis</span>
+                            {% else %}<span class="text-success"><i class="bi bi-check-circle-fill me-1"></i>ok</span>{% endif %}
+                            {% for e in r.errors %}<div class="text-danger">{{ e }}</div>{% endfor %}
+                            {% for w in r.warnings %}<div class="text-warning-emphasis">{{ w }}</div>{% endfor %}
+                        </td>
+                        <td class="fw-semibold">{{ d.name }}</td>
+                        <td>{{ d.plz }} {{ d.ort }}<div class="small text-muted">{{ d.land }}{% if d.region %} · {{ d.region }}{% endif %}</div>
+                            {% if d.adresse %}<div class="small text-muted">{{ d.adresse }}</div>{% endif %}</td>
+                        <td class="d-none d-lg-table-cell small">{{ d.inhaber_v }} {{ d.inhaber_n }}</td>
+                        <td class="d-none d-lg-table-cell small">{{ d.tel }}{% if d.email %}<div>{{ d.email }}</div>{% endif %}{% if d.url %}<div class="text-truncate" style="max-width: 200px;">{{ d.url }}</div>{% endif %}</td>
+                        <td class="d-none d-md-table-cell small">{{ r.art_names|join(', ') }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.querySelectorAll('input[name=flt]').forEach(function (el) {
+    el.addEventListener('change', function () {
+        var v = this.value;
+        document.querySelectorAll('#vorschau tbody tr').forEach(function (tr) {
+            tr.hidden = v !== 'all' && tr.dataset.state !== v;
+        });
+    });
+});
+</script>
+{% endblock %}

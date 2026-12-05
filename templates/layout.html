@@ -50,6 +50,7 @@
                         <li><h6 class="dropdown-header">Betriebe</h6></li>
                         <li><a class="dropdown-item" href="{{ url_for('listbetrieb') }}"><i class="bi bi-buildings me-2"></i>Alle Betriebe</a></li>
                         <li><a class="dropdown-item" href="{{ url_for('addbetrieb') }}"><i class="bi bi-plus-lg me-2"></i>Betrieb anlegen</a></li>
+                        <li><a class="dropdown-item" href="{{ url_for('importbetriebe') }}"><i class="bi bi-file-earmark-arrow-up me-2"></i>Betriebe importieren</a></li>
                         <li><a class="dropdown-item d-flex align-items-center" href="{{ url_for('listrequest') }}"><i class="bi bi-inbox me-2"></i>Anfragen
                             {% if nav_request_count %}<span class="badge rounded-pill text-bg-danger ms-auto">{{ nav_request_count }}</span>{% endif %}</a></li>
                         <li><hr class="dropdown-divider"></li>

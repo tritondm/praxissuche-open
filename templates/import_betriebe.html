@@ -1,0 +1,73 @@
+{% extends 'layout.html' %}
+{% block title %}Betriebe importieren{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 960px;">
+    <div class="page-header">
+        <a href="{{ url_for('listbetrieb') }}" class="small text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Alle Betriebe</a>
+        <h1 class="mt-2">Betriebe importieren</h1>
+        <p class="lead">Mehrere Betriebe auf einmal aus einer Excel- oder CSV-Datei übernehmen.</p>
+    </div>
+
+    <form action="{{ url_for('importbetriebe') }}" method="post" enctype="multipart/form-data" data-loading>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="ps-card ps-card-body mb-4">
+            <h2 class="mb-3">1. Datei hochladen</h2>
+            <label class="form-label" for="datei">Datei (.xlsx oder .csv)<span class="required-mark" aria-hidden="true">*</span></label>
+            <input type="file" class="form-control" id="datei" name="datei" required
+                   accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
+                   aria-describedby="datei-help">
+            <div class="form-text" id="datei-help">Höchstens {{ max_rows }} Betriebe pro Datei. Im nächsten Schritt sehen Sie eine Vorschau – noch wird nichts gespeichert.</div>
+
+            <div class="form-check mt-3">
+                <input class="form-check-input" type="checkbox" id="create_arten" name="create_arten" value="1">
+                <label class="form-check-label" for="create_arten">Unbekannte Betriebsarten automatisch neu anlegen</label>
+                <div class="form-text mt-0">Ohne Haken werden Betriebsarten, die es in der Verwaltung noch nicht gibt, ignoriert.</div>
+            </div>
+
+            <div class="d-flex justify-content-end mt-3">
+                <button type="submit" class="btn btn-primary" data-loading-text="Datei wird geprüft …">
+                    <i class="bi bi-upload me-1"></i>Hochladen und prüfen</button>
+            </div>
+        </div>
+    </form>
+
+    <div class="ps-card ps-card-body mb-4">
+        <h2 class="mb-2">So muss die Datei aussehen</h2>
+        <p class="mb-2">Am einfachsten laden Sie die Vorlage herunter und füllen sie aus:</p>
+        <div class="d-flex flex-wrap gap-2 mb-3">
+            <a href="{{ url_for('importbetriebe_vorlage', fmt='xlsx') }}" class="btn btn-outline-primary"><i class="bi bi-file-earmark-excel me-1"></i>Vorlage Excel (.xlsx)</a>
+            <a href="{{ url_for('importbetriebe_vorlage', fmt='csv') }}" class="btn btn-outline-primary"><i class="bi bi-filetype-csv me-1"></i>Vorlage CSV</a>
+        </div>
+
+        <ul class="mb-3">
+            <li><strong>Erste Zeile = Spaltenüberschriften</strong> mit den Namen aus der Tabelle unten. Groß-/Kleinschreibung, Leerzeichen und die Reihenfolge der Spalten sind egal.</li>
+            <li><strong>Ab der zweiten Zeile</strong> steht ein Betrieb pro Zeile. Leere Zeilen werden übersprungen.</li>
+            <li><strong>Pflichtspalten</strong> müssen vorhanden und in jeder Zeile ausgefüllt sein. <strong>Optionale Spalten</strong> dürfen fehlen oder leer bleiben.</li>
+            <li><strong>Excel (.xlsx):</strong> Es wird nur das erste Tabellenblatt gelesen. Das alte Format .xls bitte vorher als .xlsx speichern.</li>
+            <li><strong>CSV:</strong> Trennzeichen Strichpunkt (;) oder Komma (,), Zeichensatz UTF-8 (in Excel: „CSV UTF-8“). Enthält ein Wert das Trennzeichen, muss er in Anführungszeichen stehen.</li>
+            <li><strong>Doppelte Betriebe:</strong> Gibt es schon einen Betrieb mit gleichem Namen und Ort (auch unter den offenen Anfragen), wird die Zeile übersprungen.</li>
+            <li>Importierte Betriebe sind <strong>sofort freigeschaltet</strong>. Die Position auf der Karte wird nach dem Import automatisch aus der Adresse ermittelt.</li>
+            <li>Fotos können nicht importiert werden – sie lassen sich danach beim Bearbeiten des Betriebs hinzufügen.</li>
+        </ul>
+
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead>
+                    <tr><th>Spalte</th><th></th><th>Inhalt</th><th class="d-none d-md-table-cell">Beispiel</th></tr>
+                </thead>
+                <tbody>
+                    {% for field, label, required, desc, example in columns %}
+                    <tr>
+                        <td class="fw-semibold text-nowrap"><code>{{ label }}</code></td>
+                        <td>{% if required %}<span class="badge text-bg-danger">Pflicht</span>{% else %}<span class="badge text-bg-light border">optional</span>{% endif %}</td>
+                        <td class="small">{{ desc }}</td>
+                        <td class="small text-muted d-none d-md-table-cell">{{ example }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

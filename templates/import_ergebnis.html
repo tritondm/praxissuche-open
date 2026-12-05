@@ -1,0 +1,86 @@
+{% extends 'layout.html' %}
+{% block title %}Import abgeschlossen{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 760px;">
+    <div class="page-header">
+        <h1>Import abgeschlossen</h1>
+        <p class="lead">{{ state.ids|length }} Betriebe importiert{% if state.skipped %}, {{ state.skipped }} Zeilen übersprungen{% endif %}.</p>
+    </div>
+
+    <div class="ps-card ps-card-body mb-3" id="geo"
+         data-url="{{ url_for('importbetriebe_verorten') }}" data-pending="{{ state.pending|length }}" data-total="{{ state.ids|length }}">
+        <h2 class="mb-2">Position auf der Karte</h2>
+        <p class="small text-muted mb-2" id="geo-text">
+            {% if state.pending %}Die Koordinaten werden aus den Adressen ermittelt (etwa 1–5 Sekunden pro Betrieb). Bitte diese Seite geöffnet lassen.
+            {% else %}Alle Betriebe haben bereits Koordinaten.{% endif %}</p>
+        <div class="progress mb-2" role="progressbar" aria-label="Fortschritt" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-bar" id="geo-bar" style="width: 0%"></div>
+        </div>
+        <div id="geo-failed" class="small" hidden>
+            <div class="text-warning-emphasis fw-semibold mt-2"><i class="bi bi-exclamation-circle-fill me-1"></i>Für diese Betriebe wurde keine Position gefunden – bitte Adresse prüfen und beim Bearbeiten speichern:</div>
+            <ul class="mb-0" id="geo-failed-list"></ul>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-primary mt-2" id="geo-retry" hidden><i class="bi bi-arrow-clockwise me-1"></i>Erneut versuchen</button>
+    </div>
+
+    <div class="d-flex gap-2 justify-content-end">
+        <a href="{{ url_for('importbetriebe') }}" class="btn btn-light">Weitere Datei importieren</a>
+        <a href="{{ url_for('listbetrieb') }}" class="btn btn-primary">Zu den Betrieben</a>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    var box = document.getElementById('geo');
+    var total = parseInt(box.dataset.total, 10) || 1;
+    var bar = document.getElementById('geo-bar');
+    var text = document.getElementById('geo-text');
+    var retry = document.getElementById('geo-retry');
+    var token = '{{ csrf_token() }}';
+
+    function show(pending, failed) {
+        bar.style.width = Math.round(100 * (total - pending) / total) + '%';
+        var list = document.getElementById('geo-failed-list');
+        list.innerHTML = '';
+        failed.forEach(function (f) {
+            var li = document.createElement('li');
+            var a = document.createElement('a');
+            a.href = f.url; a.textContent = f.name + ' (' + f.ort + ')';
+            li.appendChild(a); list.appendChild(li);
+        });
+        document.getElementById('geo-failed').hidden = !failed.length;
+    }
+
+    function step() {
+        retry.hidden = true;
+        fetch(box.dataset.url, {method: 'POST', headers: {'X-CSRFToken': token}, credentials: 'same-origin'})
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                if (d.error) { text.textContent = d.error; return; }
+                show(d.pending, d.failed);
+                if (d.service_error) {
+                    text.textContent = 'Der Kartendienst ist gerade nicht erreichbar. Noch offen: ' + d.pending + '.';
+                    retry.hidden = false;
+                } else if (d.pending > 0) {
+                    text.textContent = 'Position wird ermittelt … noch ' + d.pending + ' von ' + d.total + '. Bitte diese Seite geöffnet lassen.';
+                    step();
+                } else {
+                    bar.classList.add('bg-success');
+                    text.textContent = 'Fertig. ' + (d.total - d.failed.length) + ' von ' + d.total + ' Betrieben sind auf der Karte.';
+                }
+            })
+            .catch(function () {
+                text.textContent = 'Verbindung unterbrochen.';
+                retry.hidden = false;
+            });
+    }
+    retry.addEventListener('click', step);
+
+    show(parseInt(box.dataset.pending, 10) || 0, []);
+    step();
+})();
+</script>
+{% endblock %}

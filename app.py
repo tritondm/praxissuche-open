@@ -2,7 +2,10 @@
 # coding: utf8
 
 import hmac
+import json
 import os
+import re
+import tempfile
 import time
 import uuid
 from collections import defaultdict
@@ -12,7 +15,7 @@ from urllib.parse import urlparse
 from uuid import uuid4
 
 from flask import (Flask, render_template, redirect, request, session, send_from_directory,
-                   flash, url_for, abort)
+                   flash, url_for, abort, jsonify, Response)
 from flask_wtf import FlaskForm
 from flask_wtf.csrf import CSRFProtect, CSRFError
 from wtforms import StringField, PasswordField, SelectField, SelectMultipleField
@@ -21,6 +24,7 @@ from wtforms.validators import InputRequired, Optional, Length, EqualTo
 from werkzeug.security import check_password_hash
 from PIL import Image
 
+import betrieb_import
 import config
 import db_handler
 import helper
@@ -751,6 +755,163 @@ def deletebetrieb(id):
     db_handler.Database().delete_betrieb(id)
     flash("Der Betrieb wurde gelöscht.", "success")
     return redirect(safe_next(request.form.get('next'), url_for('listbetrieb')))
+
+
+# ---------------------------------------------------------------------------
+# Admin: Betriebe aus Datei importieren (XLSX / CSV)
+# ---------------------------------------------------------------------------
+
+IMPORT_DIR = os.path.join(tempfile.gettempdir(), 'praxissuche-import')
+IMPORT_MAX_AGE = 24 * 3600
+GEOCODE_BATCH_SECONDS = 20  # pro Anfrage, Nominatim erlaubt nur 1 Abfrage/Sekunde
+
+
+def _import_path(key):
+    token = session.get(key) or ''
+    if not re.fullmatch(r'[0-9a-f]{32}', token):
+        return None
+    return os.path.join(IMPORT_DIR, token + '.json')
+
+
+def _import_save(key, data):
+    os.makedirs(IMPORT_DIR, mode=0o700, exist_ok=True)
+    now = time.time()
+    for name in os.listdir(IMPORT_DIR):  # alte Zwischenstaende aufraeumen
+        path = os.path.join(IMPORT_DIR, name)
+        try:
+            if now - os.path.getmtime(path) > IMPORT_MAX_AGE:
+                os.remove(path)
+        except OSError:
+            pass
+    token = uuid4().hex
+    with open(os.path.join(IMPORT_DIR, token + '.json'), 'w', encoding='utf-8') as f:
+        json.dump(data, f)
+    session[key] = token
+
+
+def _import_load(key):
+    path = _import_path(key)
+    if not path or not os.path.exists(path):
+        return None
+    with open(path, encoding='utf-8') as f:
+        return json.load(f)
+
+
+def _import_drop(key):
+    path = _import_path(key)
+    session.pop(key, None)
+    if path and os.path.exists(path):
+        os.remove(path)
+
+
+@app.route('/importbetriebe', methods=['GET', 'POST'])
+@admin_required
+def importbetriebe():
+    columns = betrieb_import.COLUMNS
+    if request.method == 'POST':
+        f = request.files.get('datei')
+        if not (f and f.filename):
+            flash("Bitte eine Datei auswählen.", "danger")
+            return render_template('import_betriebe.html', columns=columns, max_rows=betrieb_import.MAX_ROWS)
+        create_arten = bool(request.form.get('create_arten'))
+        try:
+            header, rows = betrieb_import.read_rows(f.filename, f.read())
+            dbh = db_handler.Database()
+            arten = {int(a['id']): str(a['betriebsart']) for a in dbh.list_betriebsart()}
+            existing = {(betrieb_import._norm(b['name']), betrieb_import._norm(b['ort'])) for b in dbh.list_betrieb_keys()}
+            result = betrieb_import.validate(header, rows, [v for v, _ in COUNTRY_CHOICES_DE], arten, existing,
+                                             create_arten=create_arten)
+        except betrieb_import.ImportFileError as e:
+            flash(str(e), "danger")
+            return render_template('import_betriebe.html', columns=columns, max_rows=betrieb_import.MAX_ROWS)
+        result['filename'] = f.filename
+        _import_save('import_preview', result)
+        return render_template('import_vorschau.html', result=result, labels=betrieb_import.LABELS)
+    return render_template('import_betriebe.html', columns=columns, max_rows=betrieb_import.MAX_ROWS)
+
+
+@app.route('/importbetriebe/vorlage.<fmt>')
+@admin_required
+def importbetriebe_vorlage(fmt):
+    if fmt == 'csv':
+        return Response(betrieb_import.template_csv(), mimetype='text/csv; charset=utf-8',
+                        headers={'Content-Disposition': 'attachment; filename=betriebe-vorlage.csv'})
+    if fmt == 'xlsx':
+        try:
+            data = betrieb_import.template_xlsx()
+        except ImportError:
+            flash("Die Excel-Vorlage ist auf dem Server nicht verfügbar (Paket openpyxl fehlt). "
+                  "Bitte die CSV-Vorlage verwenden.", "warning")
+            return redirect(url_for('importbetriebe'))
+        return Response(data,
+                        mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                        headers={'Content-Disposition': 'attachment; filename=betriebe-vorlage.xlsx'})
+    abort(404)
+
+
+@app.route('/importbetriebe/ausfuehren', methods=['POST'])
+@admin_required
+def importbetriebe_ausfuehren():
+    result = _import_load('import_preview')
+    if not result:
+        flash("Die Vorschau ist abgelaufen. Bitte die Datei erneut hochladen.", "warning")
+        return redirect(url_for('importbetriebe'))
+    rows = [r for r in result['rows'] if not r['errors']]
+    if not rows:
+        flash("Es gibt keine fehlerfreien Zeilen zum Importieren.", "warning")
+        return redirect(url_for('importbetriebe'))
+    ids = db_handler.Database().import_betriebe(rows, result.get('new_arten', []))
+    _import_drop('import_preview')
+    db_handler.Database().logging(session.get('username'), client_ip(),
+                                  "Import aus %s: %d Betrieb(e)" % (result.get('filename', 'Datei'), len(ids)), "IMPORT", 0)
+    pending = [r['id'] for r in db_handler.Database().betriebe_without_coords(ids)]
+    _import_save('import_done', {'ids': ids, 'pending': pending, 'failed': [], 'skipped': result['count_error']})
+    if len(ids) == 1:
+        flash("1 Betrieb wurde importiert und ist jetzt in der Suche sichtbar.", "success")
+    else:
+        flash("%d Betriebe wurden importiert und sind jetzt in der Suche sichtbar." % len(ids), "success")
+    return redirect(url_for('importbetriebe_ergebnis'))
+
+
+@app.route('/importbetriebe/ergebnis')
+@admin_required
+def importbetriebe_ergebnis():
+    state = _import_load('import_done')
+    if not state:
+        return redirect(url_for('listbetrieb'))
+    return render_template('import_ergebnis.html', state=state)
+
+
+@app.route('/importbetriebe/verorten', methods=['POST'])
+@admin_required
+def importbetriebe_verorten():
+    """Ermittelt die Koordinaten der importierten Betriebe portionsweise (wird von der Ergebnisseite aufgerufen)."""
+    state = _import_load('import_done')
+    if not state:
+        return jsonify({'error': 'Kein laufender Import.'}), 404
+    dbh = db_handler.Database()
+    start = time.monotonic()
+    service_error = False
+    while state['pending'] and time.monotonic() - start < GEOCODE_BATCH_SECONDS:
+        bid = state['pending'][0]
+        rows = dbh.betriebe_without_coords([bid])
+        if rows:
+            b = rows[0]
+            coords = db_handler.LocationName(b['ort'], b['land'], b['adresse'], b['plz'], b['region'])
+            if coords == db_handler.GEOCODE_ERROR:
+                service_error = True
+                break
+            if isinstance(coords, tuple):
+                dbh.set_coords(bid, str(coords[0]), str(coords[1]))
+            else:
+                state['failed'].append({'id': bid, 'name': b['name'], 'ort': b['ort']})
+        state['pending'].pop(0)
+    path = _import_path('import_done')
+    with open(path, 'w', encoding='utf-8') as f:
+        json.dump(state, f)
+    failed = [dict(x, url=url_for('changebetrieb', id=x['id'])) for x in state['failed']]
+    return jsonify({'pending': len(state['pending']), 'total': len(state['ids']), 'failed': failed,
+                    'service_error': service_error})
 
 
 @app.route('/list_requests')

@@ -373,6 +373,70 @@ class Database():
             raise
 
 
+    def list_betrieb_keys(self):
+        """Name und Ort aller Betriebe (auch nicht freigeschaltete), fuer die Duplikatpruefung beim Import."""
+        self.cur.execute("SELECT name, ort FROM betrieb")
+        return self.cur.fetchall()
+
+    def import_betriebe(self, rows, new_arten=()):
+        """Legt die Betriebe aus dem Datei-Import an (freigeschaltet). Alles oder nichts.
+
+        rows: Liste von dicts mit 'data' (Feldwerte), 'art_ids' und 'art_names'.
+        new_arten: Namen neu anzulegender Betriebsarten.
+        Gibt die IDs der neuen Betriebe zurueck."""
+        user = session.get('username')
+        ids = []
+        try:
+            self.con.ping()
+            self.con.begin()
+            art_ids = {}
+            self.cur.execute("SELECT id, betriebsart FROM betriebsart")
+            for a in self.cur.fetchall():
+                art_ids[(a['betriebsart'] or '').strip().lower()] = a['id']
+            for name in new_arten:
+                if name.strip().lower() not in art_ids:
+                    self.cur.execute("INSERT INTO betriebsart(betriebsart) VALUES (%s)", (name,))
+                    art_ids[name.strip().lower()] = self.cur.lastrowid
+
+            for row in rows:
+                d = row['data']
+                self.cur.execute(
+                    "INSERT INTO betrieb(name, inhaber_v, inhaber_n, tel, email, adresse, plz, ort, land, region, "
+                    "url, betriebsform, lat, lng, request) "
+                    "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 0)",
+                    (d['name'], d['inhaber_v'], d['inhaber_n'], d['tel'], d['email'], d['adresse'], d['plz'],
+                     d['ort'], d['land'], d['region'], d['url'], d['betriebsform'], d['lat'] or None, d['lng'] or None))
+                bid = self.cur.lastrowid
+                ids.append(bid)
+                arten = set(row['art_ids'])
+                arten.update(art_ids[n.strip().lower()] for n in row['art_names'] if n.strip().lower() in art_ids)
+                for aid in arten:
+                    self.cur.execute("INSERT INTO betrieb_betriebsart(betriebsart_id, betrieb_id) VALUES (%s, %s)",
+                                     (aid, bid))
+                self.cur.execute("INSERT INTO logging(user, ip, text, action, register_id) VALUES (%s, %s, %s, %s, %s)",
+                                 (user, "", "Betrieb importiert (Datei)", "INSERT", bid))
+            self.con.commit()
+        except (pymysql.Error, pymysql.Warning) as e:
+            self.con.rollback()
+            print(e)
+            raise
+        return ids
+
+    def betriebe_without_coords(self, ids):
+        ids = [int(i) for i in ids]
+        if not ids:
+            return []
+        placeholders = ', '.join(['%s'] * len(ids))
+        self.cur.execute("SELECT id, name, adresse, plz, ort, land, region FROM betrieb "
+                         "WHERE id IN (" + placeholders + ") AND (lat IS NULL OR lat = '' OR lng IS NULL OR lng = '')",
+                         ids)
+        return self.cur.fetchall()
+
+    def set_coords(self, id, lat, lng):
+        self.con.ping()
+        self.cur.execute("UPDATE betrieb SET lat=%s, lng=%s WHERE id=%s", (lat, lng, id))
+        self.con.commit()
+
     def list_betrieb_allcountrys(self):
         try:
             self.cur.execute("SELECT distinct land FROM betrieb ORDER BY land")
