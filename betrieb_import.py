@@ -24,9 +24,9 @@ COLUMNS = [
     ('plz', 'PLZ', True, 'Postleitzahl', '6261'),
     ('ort', 'Ort', True, 'Ort bzw. Gemeinde', 'Strass im Zillertal'),
     ('land', 'Land', True, 'Land auf Deutsch, wie in der Länderliste (z.B. Österreich, Deutschland, Schweiz)', 'Österreich'),
-    ('betriebsform', 'Betriebsform', True, 'z.B. Haupterwerb, Nebenerwerb', 'Haupterwerb'),
     ('url', 'Homepage', False, 'Webseite des Betriebs', 'https://www.sonnleiten.at'),
     ('region', 'Region', False, 'Region bzw. Bundesland', 'Tirol'),
+    ('betriebsform', 'Betriebsform', False, 'z.B. Haupterwerb, Nebenerwerb', 'Haupterwerb'),
     ('betriebsarten', 'Betriebsarten', False,
      'Eine oder mehrere Betriebsarten, getrennt mit Komma oder senkrechtem Strich (|). '
      'Die Namen müssen den Betriebsarten in der Verwaltung entsprechen.', 'Milchviehbetrieb, Bio-Landbau'),
