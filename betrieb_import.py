@@ -16,17 +16,17 @@ MAX_ROWS = 2000
 # Spalten der Importdatei: (Feld in der Tabelle betrieb, Spaltenname in der Vorlage, Pflicht, Beschreibung, Beispiel)
 COLUMNS = [
     ('name', 'Name', True, 'Hofname oder Firmenname', 'Biohof Sonnleiten'),
+    ('inhaber_v', 'Vorname', True, 'Vorname der Inhaberin / des Inhabers', 'Maria'),
+    ('inhaber_n', 'Nachname', True, 'Nachname der Inhaberin / des Inhabers', 'Huber'),
+    ('tel', 'Telefon', True, 'Telefonnummer, am besten mit Vorwahl (+43 …)', '+43 650 1234567'),
+    ('email', 'E-Mail', True, 'E-Mail-Adresse des Betriebs', 'info@sonnleiten.at'),
+    ('adresse', 'Adresse', True, 'Straße und Hausnummer', 'Dorf 33a'),
+    ('plz', 'PLZ', True, 'Postleitzahl', '6261'),
     ('ort', 'Ort', True, 'Ort bzw. Gemeinde', 'Strass im Zillertal'),
     ('land', 'Land', True, 'Land auf Deutsch, wie in der Länderliste (z.B. Österreich, Deutschland, Schweiz)', 'Österreich'),
-    ('inhaber_v', 'Vorname', False, 'Vorname der Inhaberin / des Inhabers', 'Maria'),
-    ('inhaber_n', 'Nachname', False, 'Nachname der Inhaberin / des Inhabers', 'Huber'),
-    ('tel', 'Telefon', False, 'Telefonnummer, am besten mit Vorwahl (+43 …)', '+43 650 1234567'),
-    ('email', 'E-Mail', False, 'E-Mail-Adresse des Betriebs', 'info@sonnleiten.at'),
+    ('betriebsform', 'Betriebsform', True, 'z.B. Haupterwerb, Nebenerwerb', 'Haupterwerb'),
     ('url', 'Homepage', False, 'Webseite des Betriebs', 'https://www.sonnleiten.at'),
-    ('adresse', 'Adresse', False, 'Straße und Hausnummer', 'Dorf 33a'),
-    ('plz', 'PLZ', False, 'Postleitzahl', '6261'),
     ('region', 'Region', False, 'Region bzw. Bundesland', 'Tirol'),
-    ('betriebsform', 'Betriebsform', False, 'z.B. Haupterwerb, Nebenerwerb', 'Haupterwerb'),
     ('betriebsarten', 'Betriebsarten', False,
      'Eine oder mehrere Betriebsarten, getrennt mit Komma oder senkrechtem Strich (|). '
      'Die Namen müssen den Betriebsarten in der Verwaltung entsprechen.', 'Milchviehbetrieb, Bio-Landbau'),
@@ -241,7 +241,7 @@ def validate(header, rows, countries, betriebsarten, existing, create_arten=Fals
                             "gespeichert (Spalte als Text formatieren)" % data['tel'])
 
         if data['email'] and not re.match(r'^[^@\s]+@[^@\s]+\.[^@\s]+$', data['email']):
-            warnings.append("E-Mail „%s“ sieht ungültig aus" % data['email'])
+            errors.append("E-Mail „%s“ ist ungültig" % data['email'])
 
         if data['url'] and not data['url'].lower().startswith(('http://', 'https://')):
             if ' ' in data['url'] or '.' not in data['url']:
