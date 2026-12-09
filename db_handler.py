@@ -577,38 +577,67 @@ class Database():
             raise
 
     def add_bericht(self, addbericht, id, ip):
+        """Bericht speichern. Mitgeschickte Fotos werden nur vorgemerkt (bilder_vorschlag) und erst
+        sichtbar, wenn eine Lehrkraft sie beim Bericht übernimmt."""
+        bilder = [getattr(addbericht, 'bild%d' % i) for i in range(1, 6) if getattr(addbericht, 'bild%d' % i)]
         try:
             self.con.ping()
-            self.cur.execute("INSERT INTO bericht(bericht, vorname, nachname, email, dokument, betrieb_id)"
-                             "VALUES (%s, %s, %s, %s, %s, %s)",
+            self.cur.execute("INSERT INTO bericht(bericht, vorname, nachname, email, dokument, betrieb_id, bilder_vorschlag)"
+                             "VALUES (%s, %s, %s, %s, %s, %s, %s)",
                              (addbericht.bericht.data,
                               addbericht.vorname.data,
                               addbericht.nachname.data,
                               addbericht.email.data,
                               addbericht.doc,
-                              id
+                              id,
+                              ','.join(bilder) or None
                               )
                              )
             self.con.commit()
-            #update images on betrieb (nur wenn neue Bilder hochgeladen wurden)
-            if not addbericht.bild1:
-                self.logging('guest', ip, "Bericht erstellt", "INSERT", id)
-                return
-            sql_updateber = "UPDATE betrieb SET bild1=%s, bild2=%s, bild3=%s, bild4=%s, bild5=%s WHERE id=%s"
-            self.cur.execute(sql_updateber,
-                         (addbericht.bild1,
-                          addbericht.bild2,
-                          addbericht.bild3,
-                          addbericht.bild4,
-                          addbericht.bild5,
-                          id
-                          ))
-            self.con.commit()
-            #logging
-            self.logging('guest', ip, "Bericht erstellt", "INSERT", id)
+            self.logging('guest', ip, "Bericht erstellt" + (" (Fotos zur Prüfung)" if bilder else ""), "INSERT", id)
         except (pymysql.Error, pymysql.Warning) as e:
             print(e)
             raise
+
+    def count_pending_bilder(self):
+        self.con.ping()
+        self.cur.execute("SELECT COUNT(*) AS n FROM bericht WHERE bilder_vorschlag IS NOT NULL AND bilder_vorschlag <> ''")
+        row = self.cur.fetchone()
+        return int(row['n']) if row else 0
+
+    def accept_bericht_bilder(self, id, user):
+        """Vorgemerkte Fotos eines Berichts als Fotos des Betriebs übernehmen (ersetzt die bisherigen)."""
+        self.con.ping()
+        self.cur.execute("SELECT betrieb_id, bilder_vorschlag FROM bericht WHERE id=%s", (id,))
+        row = self.cur.fetchone()
+        if not row or not row['bilder_vorschlag']:
+            return False
+        bilder = (row['bilder_vorschlag'].split(',') + [''] * 5)[:5]
+        self.cur.execute("UPDATE betrieb SET bild1=%s, bild2=%s, bild3=%s, bild4=%s, bild5=%s WHERE id=%s",
+                         tuple(bilder) + (row['betrieb_id'],))
+        self.cur.execute("UPDATE bericht SET bilder_vorschlag=NULL, ts=ts WHERE id=%s", (id,))
+        self.con.commit()
+        self.logging(user, "", "Fotos aus Bericht %s übernommen" % id, "UPDATE", row['betrieb_id'])
+        return True
+
+    def discard_bericht_bilder(self, id, user=None):
+        """Vorgemerkte Fotos eines Berichts verwerfen und die Dateien löschen."""
+        self.con.ping()
+        self.cur.execute("SELECT bilder_vorschlag FROM bericht WHERE id=%s", (id,))
+        row = self.cur.fetchone()
+        if not row or not row['bilder_vorschlag']:
+            return False
+        for name in row['bilder_vorschlag'].split(','):
+            name = os.path.basename(name)
+            for f in (name, name.rsplit('.', 1)[0] + "-thumbnail.jpg"):
+                path = os.path.join(helper.UPLOAD_FOLDER, 'images', f)
+                if name and os.path.isfile(path):
+                    os.unlink(path)
+        self.cur.execute("UPDATE bericht SET bilder_vorschlag=NULL, ts=ts WHERE id=%s", (id,))
+        self.con.commit()
+        if user:
+            self.logging(user, "", "Fotos aus Bericht verworfen", "UPDATE", id)
+        return True
 
 
     def get_all_bericht_by_betrieb(self, id):
@@ -643,6 +672,7 @@ class Database():
                     print("removing file")
                     os.unlink(helper.UPLOAD_FOLDER + "/berichte/" + str(dokument[0]["dokument"]))
 
+            self.discard_bericht_bilder(id)
             sql_delete = "DELETE FROM bericht WHERE id=%s"
             self.cur.execute(sql_delete, (id,))
             self.con.commit()
@@ -813,6 +843,12 @@ class Database():
                          "AND ts >= NOW() - INTERVAL %s MINUTE", (ip, action, int(minutes)))
         row = self.cur.fetchone()
         return int(row['n']) if row else 0
+
+    def get_session_user(self, username):
+        """Passwort-Hash und Admin-Status für die Prüfung einer laufenden Sitzung."""
+        self.con.ping()
+        self.cur.execute("SELECT password, isadmin FROM users WHERE username=%s", (username,))
+        return self.cur.fetchone()
 
     # --- Zwei-Faktor-Anmeldung (TOTP) ---------------------------------------------------------
     def get_totp(self, username):

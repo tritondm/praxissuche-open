@@ -44,7 +44,7 @@
                 <li class="nav-item dropdown">
                     <a class="nav-link dropdown-toggle {% if ep not in ['suche', 'detail', 'addbericht', 'request_betrieb'] %}active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                         <i class="bi bi-gear"></i>Verwaltung
-                        {% if nav_request_count %}<span class="badge rounded-pill text-bg-danger ms-1">{{ nav_request_count }}</span>{% endif %}
+                        {% if nav_request_count + nav_bilder_count %}<span class="badge rounded-pill text-bg-danger ms-1">{{ nav_request_count + nav_bilder_count }}</span>{% endif %}
                     </a>
                     <ul class="dropdown-menu dropdown-menu-end shadow-sm">
                         <li><h6 class="dropdown-header">Betriebe</h6></li>
@@ -54,7 +54,8 @@
                         <li><a class="dropdown-item d-flex align-items-center" href="{{ url_for('listrequest') }}"><i class="bi bi-inbox me-2"></i>Anfragen
                             {% if nav_request_count %}<span class="badge rounded-pill text-bg-danger ms-auto">{{ nav_request_count }}</span>{% endif %}</a></li>
                         <li><hr class="dropdown-divider"></li>
-                        <li><a class="dropdown-item" href="{{ url_for('listberichte') }}"><i class="bi bi-journal-text me-2"></i>Berichte</a></li>
+                        <li><a class="dropdown-item" href="{{ url_for('listberichte') }}"><i class="bi bi-journal-text me-2"></i>Berichte
+                            {% if nav_bilder_count %}<span class="badge rounded-pill text-bg-danger ms-auto" title="Fotos zur Prüfung">{{ nav_bilder_count }}</span>{% endif %}</a></li>
                         <li><a class="dropdown-item" href="{{ url_for('listbetriebsart') }}"><i class="bi bi-tags me-2"></i>Betriebsarten</a></li>
                         <li><hr class="dropdown-divider"></li>
                         <li><a class="dropdown-item" href="{{ url_for('listuser') }}"><i class="bi bi-people me-2"></i>Benutzer</a></li>

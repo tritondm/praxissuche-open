@@ -10,6 +10,24 @@
         {% if bet %}<p class="lead">zu <a href="{{ url_for('detail', id=bet.id) }}">{{ bet.name }}</a> · eingereicht am {{ bericht.ts|datum('%d.%m.%Y %H:%M') }}</p>{% endif %}
     </div>
 
+    {% if vorschlag %}
+    <div class="ps-card ps-card-body mb-3 border-warning">
+        <div class="fw-semibold mb-1"><i class="bi bi-images me-1"></i>Fotos zur Prüfung</div>
+        <div class="small text-muted mb-2">Mit diesem Bericht wurden Fotos eingereicht. Sie sind noch nicht sichtbar.
+            Übernehmen ersetzt die bisherigen Fotos des Betriebs.</div>
+        <div class="preview-grid mb-3">
+            {% for img in vorschlag %}
+            <div class="thumb"><a href="{{ url_for('show_image', filename=img) }}" target="_blank" rel="noopener">
+                <img src="{{ url_for('show_image', filename=img) }}" alt="Eingereichtes Foto {{ loop.index }}" loading="lazy"></a></div>
+            {% endfor %}
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            {{ post_button(url_for('bericht_bilder', id=id, aktion='annehmen'), 'Fotos übernehmen', icon='check-lg', cls='btn-success') }}
+            {{ post_button(url_for('bericht_bilder', id=id, aktion='verwerfen'), 'Fotos verwerfen', confirm='Die eingereichten Fotos löschen?') }}
+        </div>
+    </div>
+    {% endif %}
+
     <form action="{{ url_for('changebebericht', id=id) }}" method="post" enctype="multipart/form-data" data-loading novalidate>
         {{ form.csrf_token }}
         <div class="ps-card ps-card-body mb-3">

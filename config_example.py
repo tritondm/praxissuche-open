@@ -19,11 +19,16 @@ geocoder_user_agent = "praxissuche"          # Kennung für OpenStreetMap/Nomina
 # ---------------------------------------------------------------------------
 # Zugang
 # ---------------------------------------------------------------------------
-# Gemeinsamer Zugangscode für Schüler:innen (wird von der Lehrkraft ausgegeben)
+# Gemeinsamer Zugangscode für Schüler:innen (wird von der Lehrkraft ausgegeben).
+# Ein neuer Code meldet alle angemeldeten Schüler:innen ab. Mit dem Platzhalter startet die App nicht.
 schuelerpwd = "bitte-aendern"
 
 # Flask secret key - generieren mit: python3 -c 'import secrets; print(secrets.token_hex(32))'
+# Mit dem Platzhalter startet die App nicht. Ein neuer Schlüssel meldet alle ab.
 SECRET_KEY = "change_me"
+
+# Sitzungen laufen so viele Stunden nach der Anmeldung ab (Schüler:innen und Verwaltung)
+session_hours = 12
 
 # Zwei-Faktor-Anmeldung (TOTP) für den Verwaltungsbereich:
 # False = freiwillig (jede:r Admin kann sie unter Verwaltung > Zwei-Faktor-Anmeldung einschalten)

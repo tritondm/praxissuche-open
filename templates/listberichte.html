@@ -35,6 +35,7 @@
                             {% if bet %}<a href="{{ url_for('detail', id=bet.id) }}" class="fw-semibold text-decoration-none">{{ bet.name }}</a>
                             {% else %}<span class="text-muted fst-italic">Betrieb gelöscht/offen</span>{% endif %}
                             <div class="small">{{ bericht.vorname }} {{ bericht.nachname }} <span class="text-muted text-break">{{ bericht.email }}</span></div>
+                            {% if bericht.bilder_vorschlag %}<a href="{{ url_for('changebebericht', id=bericht.id) }}" class="badge text-bg-warning text-decoration-none"><i class="bi bi-images me-1"></i>Fotos zur Prüfung</a>{% endif %}
                             <div class="small text-muted d-sm-none">{{ bericht.ts|datum }}</div>
                         </td>
                         <td class="d-none d-lg-table-cell small text-muted" style="max-width: 420px;">
