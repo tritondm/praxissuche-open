@@ -12,6 +12,7 @@ CREATE TABLE `bericht` (
   `vorname` varchar(100) DEFAULT NULL,
   `nachname` varchar(100) DEFAULT NULL,
   `email` varchar(100) DEFAULT NULL,
+  `bilder_vorschlag` varchar(600) DEFAULT NULL,
   `ts` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

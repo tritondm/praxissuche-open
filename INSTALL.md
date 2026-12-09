@@ -226,10 +226,14 @@ Skript in `setup/` bei, zum Beispiel:
 | Skript | Wann |
 |---|---|
 | `setup/update_2fa.sql` | Installationen von vor Dezember 2026: Spalten für die Zwei-Faktor-Anmeldung |
+| `setup/update_bildvorschlag.sql` | Installationen von vor Dezember 2026: Fotos aus Berichten erst nach Freigabe anzeigen |
 
 ```bash
 sudo mariadb praxissuche < setup/update_2fa.sql
+sudo mariadb praxissuche < setup/update_bildvorschlag.sql
 ```
+
+Nach diesem Update sind alle einmal abgemeldet (die Sitzungen haben ein neues Format).
 
 ## Lokal ausprobieren
 

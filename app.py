@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
 # coding: utf8
 
+import hashlib
 import hmac
 import os
 import time
 import uuid
 from collections import defaultdict
-from datetime import datetime
+from datetime import datetime, timedelta
 from functools import wraps
 from urllib.parse import urlparse
 from uuid import uuid4
 
 from flask import (Flask, render_template, redirect, request, session, send_from_directory,
-                   flash, url_for, abort)
+                   flash, url_for, abort, g)
 from flask_wtf import FlaskForm
 from flask_wtf.csrf import CSRFProtect, CSRFError
 from wtforms import StringField, PasswordField, SelectField, SelectMultipleField
@@ -28,6 +29,15 @@ import totp
 from mail_handler import send_mail
 
 
+# Die Vorlage config_example.py ist öffentlich. Mit ihren Platzhaltern könnte jede:r Sitzungs-Cookies
+# fälschen (SECRET_KEY) bzw. sich als Schüler:in anmelden (schuelerpwd) - dann startet die App nicht.
+_PLACEHOLDERS = {'', 'change_me', 'bitte-aendern'}
+if str(getattr(config, 'SECRET_KEY', '')).strip() in _PLACEHOLDERS or len(str(config.SECRET_KEY)) < 16:
+    raise SystemExit("config.py: SECRET_KEY fehlt oder ist der Platzhalter. Neu erzeugen mit: "
+                     "python3 -c 'import secrets; print(secrets.token_hex(32))'")
+if str(getattr(config, 'schuelerpwd', '')).strip() in _PLACEHOLDERS:
+    raise SystemExit("config.py: schuelerpwd (Zugangscode für Schüler:innen) ist leer oder der Platzhalter.")
+
 app = Flask(__name__)
 
 app.config['SECRET_KEY'] = config.SECRET_KEY
@@ -39,6 +49,10 @@ app.config['MAX_CONTENT_LENGTH'] = 40 * 1024 * 1024  # wie nginx client_max_body
 csrf = CSRFProtect(app)
 
 MAX_IMAGES = 5
+
+# Sitzungen laufen nach dieser Zeit ab der Anmeldung ab, egal ob die Seite benutzt wird.
+SESSION_HOURS = float(getattr(config, 'session_hours', 12))
+app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(hours=SESSION_HOURS)
 
 # Schulspezifische Angaben - alle in config.py anpassbar (Vorlage: config_example.py)
 SITE = {
@@ -133,13 +147,43 @@ def client_ip():
     return request.remote_addr
 
 
+def _fingerprint(value):
+    """Kurzer Prüfwert (nicht umkehrbar). Das Sitzungs-Cookie ist nur signiert, nicht verschlüsselt:
+    darin steht daher nie der Zugangscode oder ein Passwort-Hash selbst."""
+    return hmac.new(str(config.SECRET_KEY).encode(), str(value).encode(), hashlib.sha256).hexdigest()[:24]
+
+
+def _session_fresh():
+    return time.time() - session.get('login_ts', 0) < SESSION_HOURS * 3600
+
+
+def _admin_session_valid():
+    """Admin-Sitzung nur gültig, solange der Benutzer existiert, Admin ist und sein Passwort nicht
+    geändert wurde (Passwort ändern meldet also alle anderen Geräte ab)."""
+    if not (session.get('isadmin') and session.get('username') and _session_fresh()):
+        return False
+    try:
+        user = db_handler.Database().get_session_user(session['username'])
+    except Exception as e:
+        print("Sitzungsprüfung fehlgeschlagen: %s" % e)
+        return False
+    return bool(user and user['isadmin'] and
+                hmac.compare_digest(session.get('pw_fp', ''), _fingerprint(user['password'])))
+
+
 def is_admin():
-    return bool(session.get('isadmin'))
+    if 'admin_ok' not in g:
+        g.admin_ok = _admin_session_valid()
+    return g.admin_ok
 
 
 def is_student():
     # Admins duerfen alles sehen, was Schueler sehen.
-    return 'guestcode' in session or is_admin()
+    # Ein neuer Zugangscode in config.py meldet alle Schüler:innen ab.
+    if session.get('guestcode') and _session_fresh() and \
+            hmac.compare_digest(session.get('code_fp', ''), _fingerprint(config.schuelerpwd)):
+        return True
+    return is_admin()
 
 
 def admin_required(view):
@@ -212,11 +256,23 @@ def uploaded_image_files():
 
 
 def save_document(f):
-    if f and f.filename and helper.allowed_file_bericht(f.filename):
-        name = _timestamp_name(f.filename.rsplit('.', 1)[1].lower())
-        f.save(os.path.join(app.config['UPLOAD_FOLDER'], 'berichte', name))
-        return name
-    return ''
+    """Speichert eine Berichtsdatei. Gibt (dateiname, fehler) zurück; ohne Datei ('', None)."""
+    if not (f and f.filename):
+        return '', None
+    if not helper.allowed_file_bericht(f.filename):
+        return '', "Als Datei sind nur PDF und Word (DOC, DOCX) erlaubt."
+    name = _timestamp_name(f.filename.rsplit('.', 1)[1].lower())
+    path = os.path.join(app.config['UPLOAD_FOLDER'], 'berichte', name)
+    f.save(path)
+    try:
+        problem = helper.check_document(path)
+    except Exception as e:
+        print("Dokumentprüfung fehlgeschlagen: %s" % e)
+        problem = helper.DOC_REJECT % "Die Datei konnte nicht geprüft werden."
+    if problem:
+        os.remove(path)
+        return '', problem
+    return name, None
 
 
 def betrieb_images(betrieb):
@@ -248,6 +304,13 @@ def betriebsart_choices():
 # ---------------------------------------------------------------------------
 # Template-Helfer
 # ---------------------------------------------------------------------------
+
+@app.after_request
+def security_headers(resp):
+    # Browser sollen hochgeladene Dateien nicht als etwas anderes (z. B. HTML) deuten
+    resp.headers.setdefault('X-Content-Type-Options', 'nosniff')
+    return resp
+
 
 @app.template_filter('safe_url')
 def safe_url_filter(url):
@@ -285,10 +348,13 @@ def monat_filter(value):
 
 @app.context_processor
 def inject_globals():
-    data = {'is_admin': is_admin(), 'is_student': is_student(), 'nav_request_count': 0, 'site': SITE}
+    data = {'is_admin': is_admin(), 'is_student': is_student(), 'nav_request_count': 0, 'nav_bilder_count': 0,
+            'site': SITE}
     if is_admin():
         try:
-            data['nav_request_count'] = db_handler.Database().count_requests()
+            dbh = db_handler.Database()
+            data['nav_request_count'] = dbh.count_requests()
+            data['nav_bilder_count'] = dbh.count_pending_bilder()
         except Exception as e:
             print("count_requests fehlgeschlagen: %s" % e)
     return data
@@ -433,7 +499,10 @@ def slogin():
             return render_template('landing.html', logins=logins), 429
         if hmac.compare_digest(str(logins.password.data.strip()), str(config.schuelerpwd)):
             session.clear()
+            session.permanent = True
             session['guestcode'] = True
+            session['code_fp'] = _fingerprint(config.schuelerpwd)
+            session['login_ts'] = int(time.time())
             session['ip'] = ip
             session['studentsessionid'] = str(uuid.uuid4().hex[:32].upper())
             dbh.logging('Schülerlogin', ip, session['studentsessionid'], 'schuelerlogin', 1)
@@ -460,10 +529,10 @@ def admin():
                 session.clear()
                 if user_data.get('totp_secret'):
                     # Passwort stimmt - zweiter Schritt: Code aus der Authenticator-App
-                    session['2fa_pending'] = {'username': user_data['username'], 'isadmin': user_data['isadmin'],
+                    session['2fa_pending'] = {'username': user_data['username'],
                                               'next': next_url, 't': int(time.time())}
                     return redirect(url_for('admin_2fa'))
-                start_admin_session(user_data['username'], user_data['isadmin'], ip)
+                start_admin_session(user_data['username'], ip)
                 if REQUIRE_2FA:
                     session['must_setup_2fa'] = True
                     return redirect(url_for('konto_2fa'))
@@ -473,13 +542,25 @@ def admin():
     return render_template('logon.html', login=login, next=next_url)
 
 
-def start_admin_session(username, isadmin, ip):
+def start_admin_session(username, ip):
+    user = db_handler.Database().get_session_user(username)
     session.clear()
+    g.pop('admin_ok', None)
+    session.permanent = True
     session['ip'] = ip
     session['sessionid'] = str(uuid.uuid4().hex[:32].upper())
     session['username'] = username
-    session['isadmin'] = isadmin
+    session['isadmin'] = user['isadmin']
+    session['pw_fp'] = _fingerprint(user['password'])
+    session['login_ts'] = int(time.time())
     db_handler.Database().logging(username, ip, session['sessionid'], 'adminlogin', 1)
+
+
+def refresh_password_fingerprint():
+    """Nach dem Ändern des eigenen Passworts: diese Sitzung behalten, alle anderen werden ungültig."""
+    user = db_handler.Database().get_session_user(session['username'])
+    if user:
+        session['pw_fp'] = _fingerprint(user['password'])
 
 
 @app.route('/admin/2fa', methods=['POST', 'GET'])
@@ -500,7 +581,7 @@ def admin_2fa():
         step = totp.verify(info and info['totp_secret'], form.code.data, info and info['totp_last_step'])
         if step is not None:
             dbh.set_totp_last_step(pending['username'], step)
-            start_admin_session(pending['username'], pending['isadmin'], ip)
+            start_admin_session(pending['username'], ip)
             return redirect(safe_next(pending.get('next'), url_for('listbetrieb')))
         dbh.logging(pending['username'], ip, 'FalseLogin', 'admin2fa', 0)
         flash("Der Code ist falsch oder abgelaufen.", "danger")
@@ -559,7 +640,7 @@ def reset2fa(id):
 
 @app.route('/logout', methods=['POST', 'GET'])
 def logout():
-    was_admin = is_admin()
+    was_admin = bool(session.get('isadmin'))
     session.clear()
     flash("Sie wurden abgemeldet.", "success")
     return redirect(url_for('admin') if was_admin else url_for('slogin'))
@@ -615,10 +696,17 @@ def addbericht(id):
         if dup == 'recent':
             flash("Sie haben für diesen Betrieb in den letzten 24 Stunden bereits einen Bericht eingereicht.", "warning")
             return redirect(url_for('detail', id=id))
+        doc, problem = save_document(request.files.get('doc'))
+        if problem:
+            flash(problem, "danger")
+            return render_template('addbericht.html', form=form, bet=betrieb[0], id=id)
+        form.doc = doc
         set_images(form, save_images(uploaded_image_files()))
-        form.doc = save_document(request.files.get('doc'))
         dbh.add_bericht(form, id, client_ip())
-        flash("Danke! Ihr Bericht wurde gespeichert.", "success")
+        if form.bild1:
+            flash("Danke! Ihr Bericht wurde gespeichert. Die Fotos werden von der Schule geprüft und danach beim Betrieb angezeigt.", "success")
+        else:
+            flash("Danke! Ihr Bericht wurde gespeichert.", "success")
         return redirect(url_for('detail', id=id))
     return render_template('addbericht.html', form=form, bet=betrieb[0], id=id)
 
@@ -792,7 +880,10 @@ def changebebericht(id):
     bericht = data[0]
     form = AddBericht()
     if form.validate_on_submit():
-        new_doc = save_document(request.files.get('doc'))
+        new_doc, problem = save_document(request.files.get('doc'))
+        if problem:
+            flash(problem, "danger")
+            return redirect(url_for('changebebericht', id=id))
         form.doc = new_doc or ('' if request.form.get('remove_doc') else (bericht['dokument'] or ''))
         set_images(form, save_images(uploaded_image_files()))
         db_handler.Database().update_bericht(form, id, bericht['betrieb_id'], client_ip())
@@ -802,7 +893,26 @@ def changebebericht(id):
         for field in ['bericht', 'vorname', 'nachname', 'email']:
             getattr(form, field).data = bericht[field]
     betrieb = db_handler.Database().get_betriebdata(bericht['betrieb_id'])
-    return render_template('changebericht.html', form=form, id=id, bericht=bericht, bet=betrieb[0] if betrieb else None)
+    vorschlag = [b for b in (bericht.get('bilder_vorschlag') or '').split(',') if b]
+    return render_template('changebericht.html', form=form, id=id, bericht=bericht, bet=betrieb[0] if betrieb else None,
+                           vorschlag=vorschlag)
+
+
+@app.route('/bericht_bilder/<int:id>/<aktion>', methods=['POST'])
+@admin_required
+def bericht_bilder(id, aktion):
+    """Fotos, die mit einem Schülerbericht kamen, beim Betrieb übernehmen oder verwerfen."""
+    dbh = db_handler.Database()
+    if aktion == 'annehmen':
+        ok = dbh.accept_bericht_bilder(id, session['username'])
+        msg = "Die Fotos werden jetzt beim Betrieb angezeigt."
+    elif aktion == 'verwerfen':
+        ok = dbh.discard_bericht_bilder(id, session['username'])
+        msg = "Die Fotos wurden verworfen und gelöscht."
+    else:
+        abort(404)
+    flash(msg if ok else "Zu diesem Bericht gibt es keine Fotos zur Prüfung.", "success" if ok else "info")
+    return redirect(safe_next(request.form.get('next'), url_for('changebebericht', id=id)))
 
 
 @app.route('/deletebericht/<int:id>', methods=['POST'])
@@ -902,6 +1012,8 @@ def changeuser(id):
     form.username.data = data[0]['username']  # Benutzername ist nicht aenderbar
     if form.validate_on_submit():
         db_handler.Database().update_user(form, id)
+        if data[0]['username'] == session.get('username'):
+            refresh_password_fingerprint()
         flash("Benutzer wurde gespeichert.", "success")
         return redirect(url_for('listuser'))
     if request.method == 'GET':
